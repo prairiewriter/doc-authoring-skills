@@ -12,13 +12,17 @@ Analyze agent interaction histories and action logs to surface recurring walls, 
 - Identifying documentation gaps that prevent AI agents from succeeding.
 - Generating bug reports with fix recommendations from recurring log patterns.
 
+## Input contract
+
+Confirm that you have the agent action logs or chat histories (or representative batches). If no logs or failure records are provided, stop and ask for them rather than inventing log evidence.
+
 ## Steps
 
 1. **Sample and read logs**: Review the provided agent action histories or chat logs. If the logs are large, process them in focused batches to avoid context overload.
 2. **Identify friction points**: Spot where agents looped, failed, hallucinated parameters, or hit dead ends.
 3. **Classify root cause**: Categorize each friction point as a documentation gap, harness or tooling issue, API quirk, or model limitation.
 4. **Filter for signal**: Prioritize recurring patterns over isolated one-off errors.
-5. **Draft bug reports**: For each significant issue, produce a structured bug report by using the output schema below.
+5. **Draft bug reports**: For each significant issue, produce a structured bug report by using the output schema below. This skill drafts structured bug reports rather than modifying repository files in place.
 
 ## Output schema
 

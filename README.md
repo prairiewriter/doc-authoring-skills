@@ -1,8 +1,8 @@
 # Internal authoring agent skills
 
-A collection of eight modular AI agent skills following the [Agent Skills specification](https://agentskills.io), inspired by Tom Johnson's talk *"Building SKILLs to help automate internal authoring workflows."*
+A collection of 8 modular AI agent skills following the [Agent Skills specification](https://agentskills.io), inspired by Tom Johnson's talk *"Building SKILLs to help automate internal authoring workflows."*
 
-Each skill is a self-contained `SKILL.md` file with YAML frontmatter designed for progressive disclosure. Agents read only the `name` and `description` first, and load the full instructions when the task matches.
+Each skill is a self-contained `SKILL.md` file with YAML frontmatter designed for progressive disclosure. Agents read only the `name` and `description` first, and load the full instructions or supporting `references/` files when the task matches.
 
 ## Related skill
 
@@ -10,7 +10,7 @@ Each skill is a self-contained `SKILL.md` file with YAML frontmatter designed fo
 
 ## Skills overview and workflow handoffs
 
-Use the skills in each phase based on your workflow stage and available inputs.
+Use the skills in each phase based on your workflow stage, available inputs, and whether you need a quick review or a deeper investigation. Not all eight skills carry the same day-to-day value in every team; start with the workflows that match your recurring tasks and source data.
 
 ### Phase 1: Automating documentation maintenance
 
@@ -39,25 +39,40 @@ Use product intelligence when recurring agent failures reveal missing product fe
 | :--- | :--- | :--- |
 | [`product-intelligence-friction`](skills/product-intelligence-friction/SKILL.md) | Clusters recurring agent capability gaps into sanitized, data-backed product enhancement recommendations for PMs. | *"Review friction logs and propose product enhancements for the PM team."* |
 
-## How to use
+## Requirements and how to use
 
-- **Upload or import into an Agent Skills-compatible client:** Copy any `skills/<skill-name>/` directory into your tool's skills folder (commonly `.agents/skills/` or `skills/`).
+### What you need to run skills
+
+- **An Agent Skills-compatible client or coding agent:** For example, an AI assistant or CLI tool (such as Claude Code) that reads `SKILL.md` files and supporting files on demand.
+- **Input artifacts for the task:** Diffs, changelists, source specs, logs, or bug queues, plus optional domain data such as a pod ownership map or house style guide.
+- **Permissions and secrets (for automated runs):** If you run skills in a CLI or CI pipeline, configure only the repository read/comment permissions and API credentials required for that step, and never echo secrets into outputs.
+
+### How to load and run skills
+
+- **Copy into a skills directory:** Copy any `skills/<skill-name>/` directory into your tool's skills folder (commonly `.agents/skills/` or `skills/`).
 - **Direct prompt use:** Paste the contents of a `SKILL.md` file into your AI assistant's instructions or system prompt when running that workflow.
-- **Keep skills lean:** Store large team-specific templates, pod rosters, highlight legends, style guides, or helper scripts in optional `references/` or `scripts/` subdirectories inside the relevant skill folder so the core `SKILL.md` stays concise.
+- **Keep `SKILL.md` lean:** Store static team rosters, highlight legends, style guides, or helper scripts in `references/` or `scripts/` subdirectories inside the relevant skill folder (see [`skills/doc-bug-triage/references/pod-ownership.md`](skills/doc-bug-triage/references/pod-ownership.md) for an example).
 - **Avoid hardcoded local or OS paths:** Keep skill instructions portable across environments rather than relying on machine-specific paths.
+
+### Programmatic use, Claude Code, and pull request checks
+
+In tools such as Claude Code or scripted/CI runners, skills can run non-interactively against local files or a `git diff` rather than manual copy-paste. Keep automated runs fast and non-blocking when a pull request opens:
+
+- **Recommended pull request skills:** Run `changelist-clarity-review` on pull requests that touch documentation or API comments, and run `release-notes-from-diffs` selectively (such as on reference spec changes or a release label).
+- **Avoid blocking merges or running heavy sweeps on every pull request:** Keep automated skill checks advisory rather than required merge gates, pass only changed diffs or files, and run batch log analysis (`agent-friction-analyzer`, `product-intelligence-friction`), queue triage (`doc-bug-triage`), or multi-gate doc edits (`fix-doc-issues`) on demand, on a schedule, or interactively.
 
 ## Quick test walkthrough
 
 Use the sample fixtures in `examples/` to test how a skill behaves before running it on live team artifacts. Keep test fixtures outside `skills/` so agents do not load sample data during normal runs.
 
-### Test 1: Run `changelist-clarity-review` on a sample diff
+### Test 1: Run changelist-clarity-review on a sample diff
 
 1. Open [`examples/changelist-clarity-review/sample.diff`](examples/changelist-clarity-review/sample.diff).
 2. Prompt your assistant with the skill loaded or attached, for example:
    `Use changelist-clarity-review to review examples/changelist-clarity-review/sample.diff for clarity, active voice, and broken links.`
 3. Check the output against [`examples/changelist-clarity-review/expected-output.md`](examples/changelist-clarity-review/expected-output.md) to confirm the skill flags passive or unclear phrasing, suggests concrete rewrites, and skips code logic.
 
-### Test 2: Run `release-notes-from-diffs` on a sample reference diff
+### Test 2: Run release-notes-from-diffs on a sample reference diff
 
 1. Open [`examples/release-notes-from-diffs/sample.diff`](examples/release-notes-from-diffs/sample.diff).
 2. Prompt your assistant with the skill loaded or attached, for example:

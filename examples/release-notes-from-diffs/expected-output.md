@@ -1,4 +1,4 @@
-# Sample expected output: `release-notes-from-diffs`
+# Sample expected output: release-notes-from-diffs
 
 ## Breaking changes
 

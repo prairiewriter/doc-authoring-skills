@@ -12,12 +12,16 @@ Turn recurring agent failures into strategic product insights by identifying wha
 - Preparing data-backed enhancement recommendations for product managers.
 - Identifying recurring unmet user intents.
 
+## Input contract
+
+Confirm that you have agent friction logs, failure clusters, or user session records with multiple occurrences. If you only have isolated single events or no logs, state that clearly and ask for recurring log data before making product recommendations.
+
 ## Steps
 
 1. **Filter for capability gaps**: Separate issues caused by missing or awkward product features from issues caused purely by missing documentation.
 2. **Cluster recurring patterns**: Group similar failures together and ignore isolated one-offs.
 3. **Articulate user intent**: For each cluster, describe what the user or agent was trying to accomplish.
-4. **Draft PM recommendations**: Present each pattern by using the output schema below.
+4. **Draft PM recommendations**: Present each pattern by using the output schema below. This skill drafts product recommendations for review rather than modifying product specs or repository files in place.
 
 ## Output schema
 

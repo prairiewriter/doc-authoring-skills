@@ -27,7 +27,7 @@ If you only have one version and no diff exists, stop and ask for the missing ba
 3. **Extrapolate API changes**: Translate verified diffs into clear, user-facing API change descriptions. If nothing changed, state plainly that no API changes were found instead of padding the output.
 4. **Check for breaking changes**: Flag any change that breaks existing implementations, such as renamed endpoints or fields, removed properties, or newly required enum values, and state what consumers must do when clearly supported by the source.
 5. **Run pre-release checks**: Verify whether the broader documentation corpus or linked diagrams, such as API tree diagrams, need corresponding updates.
-6. **Draft release notes**: Use the output schema below and include a separate section for anything that could not be verified from the provided inputs.
+6. **Draft release notes**: Use the output schema below and include a separate section for anything that could not be verified from the provided inputs. This skill drafts release notes and follow-up checklists for review rather than editing repository files in place unless explicitly asked.
 7. **Self-improvement check**: Note any friction that you encounter during diff analysis or drafting and suggest concise updates to improve this skill for the next release cycle.
 
 ## Output schema

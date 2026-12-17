@@ -20,7 +20,7 @@ Confirm that you have the CL or PR diff or modified docstrings and comments. Opt
 
 1. **Read the diff**: Inspect all modified docstrings, comments, descriptions, and inline documentation in the changelist.
 2. **Evaluate language and style**: Check for clarity, grammar, active voice, consistent terminology (against the provided style guide if available), accurate phrasing, and broken or malformed links. Skip code logic and programming correctness.
-3. **Draft review comments**: Write concise, actionable, polite review comments by using the output schema below, provide a direct suggested rewrite where helpful, and note anything unverified.
+3. **Draft review comments**: Write concise, actionable, polite review comments by using the output schema below, provide a direct suggested rewrite where helpful, and note anything unverified. This skill provides advisory review comments and suggested rewrites rather than modifying source or documentation files in place unless explicitly requested.
 4. **Summarize for sign-off**: Present the draft comments clearly so the writer can accept or discard each suggestion before posting.
 
 ## Output schema

@@ -20,7 +20,7 @@ Confirm that you have the diagram generation script (or its relevant section) an
 
 1. **Run and inspect logs**: Run the diagram generation script (or review its provided output or logs) and capture any warnings, errors, or skipped elements.
 2. **Diagnose issues**: Identify missing nodes, broken reference documentation links, renamed classes or methods, or script parsing failures.
-3. **Repair and enhance**: Propose or apply targeted fixes to the script, data mapping, or diagram source to resolve each reported issue, and list anything that could not be verified.
+3. **Repair and enhance**: Propose or apply targeted fixes to the script, data mapping, or diagram source to resolve each reported issue, and list anything that could not be verified. State clearly whether changes are proposed patches or applied edits.
 4. **Verify output**: Confirm that newly added or renamed API elements appear correctly in the tree and link to valid reference documentation.
 
 ## Gotchas

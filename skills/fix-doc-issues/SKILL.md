@@ -22,7 +22,7 @@ Confirm that you have the bug report, the target documentation file or section, 
 2. **Gate 2 - Source of truth**: Identify the authoritative source (API specification, source code, or official behavior note) to verify the fix before writing, using targeted lookups rather than reading large files in full.
 3. **Gate 3 - Seamless integration**: Integrate the update into the existing structure and flow of the page. Do not drop a callout box in an unrelated spot.
 4. **Gate 4 - Adversarial review**: Switch to a skeptical reviewer mindset and challenge each decision: Does the fix resolve the bug? Could it mislead a human or agent? Is anything assumed without proof?
-5. **Gate 5 - Style, language, and SME sign-off**: Check phrasing, active voice, task-oriented structure, and terminology against the house style guide (or sentence-case headings and consistent API terms if none is provided). Note any before-and-after verification test, list anything that could not be verified, and identify the right SME to review (for example, from source file history) if domain sign-off is needed.
+5. **Gate 5 - Style, language, and SME sign-off**: Check phrasing, active voice, task-oriented structure, and terminology against the house style guide (or sentence-case headings and consistent API terms if none is provided). Note any before-and-after verification test, list anything that could not be verified, and identify the right SME to review (for example, from source file history) if domain sign-off is needed. State clearly whether you are presenting a proposed edit for review or updating files directly.
 6. **Self-improvement check**: Note any friction that you encounter while applying the fix so the skill can be refined over time.
 
 ## Gotchas

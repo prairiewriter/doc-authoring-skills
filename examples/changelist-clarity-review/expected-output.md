@@ -1,4 +1,4 @@
-# Sample expected output: `changelist-clarity-review`
+# Sample expected output: changelist-clarity-review
 
 | Location / Symbol | Issue | Suggested rewrite | Confidence and notes |
 | :--- | :--- | :--- | :--- |
