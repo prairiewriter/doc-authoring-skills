@@ -23,7 +23,7 @@ If you only have one version and no diff exists, stop and ask for the missing ba
 ## Steps
 
 1. **Run deterministic diffing first**: Use a structured diff tool or exact comparison between the previous and current versions rather than reading raw multi-megabyte specs in full. If a required CLI diff tool is missing, report that clearly instead of guessing.
-2. **Verify each finding against source files**: Confirm each candidate change against the relevant spec or reference sections by searching for the specific path, schema, or symbol name and reading only the surrounding context.
+2. **Verify each finding against source files**: Confirm every candidate change against the relevant spec or reference sections by searching for the specific path, schema, or symbol name and reading only the surrounding context.
 3. **Extrapolate API changes**: Translate verified diffs into clear, user-facing API change descriptions. If nothing changed, state plainly that no API changes were found instead of padding the output.
 4. **Check for breaking changes**: Flag any change that breaks existing implementations, such as renamed endpoints or fields, removed properties, or newly required enum values, and state what consumers must do when clearly supported by the source.
 5. **Run pre-release checks**: Verify whether the broader documentation corpus or linked diagrams, such as API tree diagrams, need corresponding updates.

@@ -10,6 +10,8 @@ Each skill is a self-contained `SKILL.md` file with YAML frontmatter designed fo
 
 ## Skills overview and workflow handoffs
 
+Use the skills in each phase based on your workflow stage and available inputs.
+
 ### Phase 1: Automating documentation maintenance
 
 | Skill | Purpose | Example trigger |
@@ -21,7 +23,7 @@ Each skill is a self-contained `SKILL.md` file with YAML frontmatter designed fo
 
 ### Phase 2: Agent-consumable docs and the feedback loop
 
-`agent-friction-analyzer` -> `doc-bug-triage` -> `fix-doc-issues` (or escalate to `product-intelligence-friction` when a bug is a genuine product gap rather than a documentation issue).
+Run the triage and resolution loop in sequence—`agent-friction-analyzer` -> `doc-bug-triage` -> `fix-doc-issues`—or escalate to `product-intelligence-friction` when a bug points to a missing product capability rather than a documentation gap.
 
 | Skill | Purpose | Example trigger |
 | :--- | :--- | :--- |
@@ -30,6 +32,8 @@ Each skill is a self-contained `SKILL.md` file with YAML frontmatter designed fo
 | [`fix-doc-issues`](skills/fix-doc-issues/SKILL.md) | Fixes documentation bugs through 5 quality gates: validity and scope check, source-of-truth verification, seamless integration, adversarial review, and style and SME sign-off. | *"Fix a documentation bug using the source spec and run an adversarial review."* |
 
 ### Phase 3: Product intelligence
+
+Use product intelligence when recurring agent failures reveal missing product features or workflow gaps for product managers.
 
 | Skill | Purpose | Example trigger |
 | :--- | :--- | :--- |
@@ -41,6 +45,24 @@ Each skill is a self-contained `SKILL.md` file with YAML frontmatter designed fo
 - **Direct prompt use:** Paste the contents of a `SKILL.md` file into your AI assistant's instructions or system prompt when running that workflow.
 - **Keep skills lean:** Store large team-specific templates, pod rosters, highlight legends, style guides, or helper scripts in optional `references/` or `scripts/` subdirectories inside the relevant skill folder so the core `SKILL.md` stays concise.
 - **Avoid hardcoded local or OS paths:** Keep skill instructions portable across environments rather than relying on machine-specific paths.
+
+## Quick test walkthrough
+
+Use the sample fixtures in `examples/` to test how a skill behaves before running it on live team artifacts. Keep test fixtures outside `skills/` so agents do not load sample data during normal runs.
+
+### Test 1: Run `changelist-clarity-review` on a sample diff
+
+1. Open [`examples/changelist-clarity-review/sample.diff`](examples/changelist-clarity-review/sample.diff).
+2. Prompt your assistant with the skill loaded or attached, for example:
+   `Use changelist-clarity-review to review examples/changelist-clarity-review/sample.diff for clarity, active voice, and broken links.`
+3. Check the output against [`examples/changelist-clarity-review/expected-output.md`](examples/changelist-clarity-review/expected-output.md) to confirm the skill flags passive or unclear phrasing, suggests concrete rewrites, and skips code logic.
+
+### Test 2: Run `release-notes-from-diffs` on a sample reference diff
+
+1. Open [`examples/release-notes-from-diffs/sample.diff`](examples/release-notes-from-diffs/sample.diff).
+2. Prompt your assistant with the skill loaded or attached, for example:
+   `Use release-notes-from-diffs to draft release notes from examples/release-notes-from-diffs/sample.diff and flag breaking changes.`
+3. Check the output against [`examples/release-notes-from-diffs/expected-output.md`](examples/release-notes-from-diffs/expected-output.md) to confirm breaking changes appear first, additive updates are separated, and unverified items are noted explicitly.
 
 ## License
 

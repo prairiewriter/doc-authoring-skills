@@ -1,0 +1,11 @@
+diff --git a/docs/reference/v2/payments.md b/docs/reference/v2/payments.md
+--- a/docs/reference/v2/payments.md
++++ b/docs/reference/v2/payments.md
+@@ -24,10 +24,12 @@
+ 
+ ### `POST /v2/charges`
+ 
+-- `currency` (string, optional): Three-letter ISO currency code. Defaults to `USD`.
++- `currency` (string, required): Three-letter ISO currency code. No default value is applied.
+ - `capture_method` (string, optional): `automatic` or `manual`.
++- `statement_descriptor` (string, optional): Custom text shown on the customer statement.
