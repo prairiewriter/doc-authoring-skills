@@ -12,11 +12,15 @@ Run and repair automated scripts that generate large API tree diagrams, inspect 
 - Debugging failures or broken links in diagram-generation scripts.
 - Validating that diagram nodes match the current API reference.
 
+## Input Contract
+
+Confirm you have the diagram generation script (or its relevant section) and the execution logs/error output. If logs or script source are missing and required to diagnose the failure, pause and ask for them rather than guessing.
+
 ## Steps
 
 1. **Run and inspect logs**: Execute the diagram generation script (or review its provided output/logs) and capture any warnings, errors, or skipped elements.
 2. **Diagnose issues**: Identify missing nodes, broken reference doc links, renamed classes/methods, or script parsing failures.
-3. **Repair and enhance**: Propose or apply targeted fixes to the script, data mapping, or diagram source to resolve every reported issue.
+3. **Repair and enhance**: Propose or apply targeted fixes to the script, data mapping, or diagram source to resolve every reported issue, and list anything that could not be verified.
 4. **Verify output**: Confirm that newly added or renamed API elements appear correctly in the tree and link to valid reference documentation.
 
 ## Gotchas

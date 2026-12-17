@@ -12,12 +12,19 @@ Extract structured meaning from messy, multi-highlight policy documents, synchro
 - Synchronizing policy documentation with source code comments for the same elements.
 - Turning unstructured policy drafts into publishable reference content.
 
+## Input Contract
+
+Before reconciling, confirm you have:
+- The source policy document (text/export) and the corresponding source code comments.
+- A highlight-color legend or annotation key. If highlights appear without a legend, stop and ask for the meaning of each color before assuming status.
+- Optional house style guide or terminology list.
+
 ## Steps
 
 1. **Decode highlights and structure**: Map each highlight color or annotation convention in the source document to its intended status or category (for example, approved, deprecated, draft, needs review).
 2. **Compare with source comments**: Cross-reference each policy item against the corresponding source code comments to identify mismatches, missing fields, or stale language.
-3. **Flag conflicts**: Clearly list any discrepancies where the policy doc and source code disagree so a human can resolve them.
-4. **Generate synchronized output**: Produce clean, consistently formatted policy documentation and any updated source comment snippets ready for publishing.
+3. **Flag conflicts and unknowns**: Clearly list any discrepancies where the policy doc and source code disagree, as well as any items that could not be verified, so a human can resolve them.
+4. **Generate synchronized output**: Produce clean, consistently formatted policy documentation (aligned with the provided style guide or active voice / sentence-case headings) and any updated source comment snippets ready for publishing.
 
 ## Gotchas
 
