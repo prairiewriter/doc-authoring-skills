@@ -1,46 +1,46 @@
-# Internal Authoring Agent Skills
+# Internal authoring agent skills
 
 A collection of 8 modular AI agent skills following the [Agent Skills specification](https://agentskills.io), inspired by Tom Johnson's talk *"Building SKILLs to help automate internal authoring workflows."*
 
-Each skill is a self-contained `SKILL.md` file with YAML frontmatter designed for progressive disclosure. Agents read only the `name` and `description` first, loading the full instructions when the task matches.
+Each skill is a self-contained `SKILL.md` file with YAML frontmatter designed for progressive disclosure. Agents read only the `name` and `description` first, and load the full instructions when the task matches.
 
-## Related Skill
+## Related skill
 
-- **[`prairiewriter/api-changelog-skill`](https://github.com/prairiewriter/api-changelog-skill):** Drafts API changelog entries by comparing two versions of an OpenAPI spec using deterministic diff tooling (`oasdiff`), verifying findings against source context, and listing anything that could not be verified. Use `release-notes-from-diffs` when working from reference documentation diffs or broader multi-section release notes, and use `api-changelog-skill` when diffing OpenAPI specs directly for changelog entries.
+- **[`prairiewriter/api-changelog-skill`](https://github.com/prairiewriter/api-changelog-skill):** Drafts API changelog entries by comparing two versions of an OpenAPI specification using deterministic diff tooling (`oasdiff`), verifying findings against source context, and listing anything that could not be verified. Use `release-notes-from-diffs` when working from reference documentation diffs or broader multi-section release notes, and use `api-changelog-skill` when diffing OpenAPI specs directly for changelog entries.
 
-## Skills Overview & Workflow Handoffs
+## Skills overview and workflow handoffs
 
 ### Phase 1: Automating documentation maintenance
 
 | Skill | Purpose | Example trigger |
 | :--- | :--- | :--- |
-| [`release-notes-from-diffs`](skills/release-notes-from-diffs/SKILL.md) | Extrapolates API changes from reference doc diffs, flags breaking changes, and drafts release notes (separating verified facts from unverified items). | *"Compare these two API reference snippets and draft release notes checking for breaking changes."* |
-| [`changelist-clarity-review`](skills/changelist-clarity-review/SKILL.md) | Reviews incoming engineering changelists (CLs) for clarity, active voice, phrasing, and broken links before docs regenerate. | *"Review this engineering changelist diff for documentation clarity and phrasing."* |
-| [`policy-doc-sync`](skills/policy-doc-sync/SKILL.md) | Decodes color-highlighted policy docs, reconciles them with source code comments, and produces clean output. | *"Reconcile this highlighted policy doc with these source code comments."* |
-| [`api-diagram-maintainer`](skills/api-diagram-maintainer/SKILL.md) | Runs and repairs scripts that generate large API tree diagrams linked to reference documentation. | *"Inspect this diagram generation log and fix the broken reference links."* |
+| [`release-notes-from-diffs`](skills/release-notes-from-diffs/SKILL.md) | Extrapolates API changes from reference doc diffs, flags breaking changes, and drafts release notes (separating verified facts from unverified items). | *"Compare two API reference snippets and draft release notes checking for breaking changes."* |
+| [`changelist-clarity-review`](skills/changelist-clarity-review/SKILL.md) | Reviews incoming engineering changelists (CLs) for clarity, active voice, phrasing, and broken links before docs regenerate. | *"Review an engineering changelist diff for documentation clarity and phrasing."* |
+| [`policy-doc-sync`](skills/policy-doc-sync/SKILL.md) | Decodes color-highlighted policy docs, reconciles them with source code comments, and produces clean output. | *"Reconcile a highlighted policy doc with source code comments."* |
+| [`api-diagram-maintainer`](skills/api-diagram-maintainer/SKILL.md) | Runs and repairs scripts that generate large API tree diagrams linked to reference documentation. | *"Inspect a diagram generation log and fix broken reference links."* |
 
 ### Phase 2: Agent-consumable docs and the feedback loop
 
-`agent-friction-analyzer` -> `doc-bug-triage` -> `fix-doc-issues` (or escalate to `product-intelligence-friction` when a bug is a genuine product gap rather than a doc issue).
+`agent-friction-analyzer` -> `doc-bug-triage` -> `fix-doc-issues` (or escalate to `product-intelligence-friction` when a bug is a genuine product gap rather than a documentation issue).
 
 | Skill | Purpose | Example trigger |
 | :--- | :--- | :--- |
-| [`agent-friction-analyzer`](skills/agent-friction-analyzer/SKILL.md) | Mines sanitized agent action logs and chat histories for recurring walls and doc gaps, filing structured bug reports. | *"Analyze these agent chat logs for recurring friction points and draft bug reports."* |
-| [`doc-bug-triage`](skills/doc-bug-triage/SKILL.md) | Routes documentation and agent-friction bugs to the right team or pod based on domain ownership. | *"Triage this list of doc bugs across the Core API, SDK, and Auth pods."* |
-| [`fix-doc-issues`](skills/fix-doc-issues/SKILL.md) | Fixes doc bugs through 5 quality gates: validity/scope check, source-of-truth verification, seamless integration, adversarial review, and style/SME sign-off. | *"Fix this documentation bug using the source spec and run an adversarial review."* |
+| [`agent-friction-analyzer`](skills/agent-friction-analyzer/SKILL.md) | Mines sanitized agent action logs and chat histories for recurring walls and doc gaps, and files structured bug reports. | *"Analyze agent chat logs for recurring friction points and draft bug reports."* |
+| [`doc-bug-triage`](skills/doc-bug-triage/SKILL.md) | Routes documentation and agent-friction bugs to the right team or pod based on domain ownership. | *"Triage a list of doc bugs across the Core API, SDK, and Auth pods."* |
+| [`fix-doc-issues`](skills/fix-doc-issues/SKILL.md) | Fixes documentation bugs through 5 quality gates: validity and scope check, source-of-truth verification, seamless integration, adversarial review, and style and SME sign-off. | *"Fix a documentation bug using the source spec and run an adversarial review."* |
 
 ### Phase 3: Product intelligence
 
 | Skill | Purpose | Example trigger |
 | :--- | :--- | :--- |
-| [`product-intelligence-friction`](skills/product-intelligence-friction/SKILL.md) | Clusters recurring agent capability gaps into sanitized, data-backed product enhancement recommendations for PMs. | *"Review these friction logs and propose product enhancements for the PM team."* |
+| [`product-intelligence-friction`](skills/product-intelligence-friction/SKILL.md) | Clusters recurring agent capability gaps into sanitized, data-backed product enhancement recommendations for PMs. | *"Review friction logs and propose product enhancements for the PM team."* |
 
-## How to Use
+## How to use
 
-- **Upload / import into an Agent Skills-compatible client:** Copy any `skills/<skill-name>/` directory into your tool's skills folder (commonly `.agents/skills/` or `skills/`).
+- **Upload or import into an Agent Skills-compatible client:** Copy any `skills/<skill-name>/` directory into your tool's skills folder (commonly `.agents/skills/` or `skills/`).
 - **Direct prompt use:** Paste the contents of a `SKILL.md` file into your AI assistant's instructions or system prompt when running that workflow.
 - **Keep skills lean:** Store large team-specific templates, pod rosters, highlight legends, style guides, or helper scripts in optional `references/` or `scripts/` subdirectories inside the relevant skill folder so the core `SKILL.md` stays concise.
-- **Avoid hardcoded local/OS paths:** Keep skill instructions portable across environments rather than relying on machine-specific paths.
+- **Avoid hardcoded local or OS paths:** Keep skill instructions portable across environments rather than relying on machine-specific paths.
 
 ## License
 
