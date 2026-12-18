@@ -150,6 +150,20 @@ class ValidateCaseTests(unittest.TestCase):
         self.assertTrue(any("golden.md" in p for p in skilltest.validate_case(self.make(), self.root)))
 
 
+class SplitCommandTests(unittest.TestCase):
+    def test_posix_split(self):
+        self.assertEqual(skilltest.split_command("claude -p {prompt} --max-turns 5", windows=False),
+                         ["claude", "-p", "{prompt}", "--max-turns", "5"])
+
+    def test_windows_paths_keep_backslashes(self):
+        self.assertEqual(skilltest.split_command(r"C:\Tools\agent.exe {prompt}", windows=True),
+                         [r"C:\Tools\agent.exe", "{prompt}"])
+
+    def test_windows_quoted_path_with_spaces(self):
+        self.assertEqual(skilltest.split_command(r'"C:\Program Files\agent.exe" -p {prompt}', windows=True),
+                         [r"C:\Program Files\agent.exe", "-p", "{prompt}"])
+
+
 class CoverageTests(unittest.TestCase):
     def test_flags_uncovered_skill(self):
         root = Path(tempfile.mkdtemp())
@@ -232,6 +246,13 @@ class RunTests(unittest.TestCase):
         finally:
             skilltest.run_agent = original
         self.assertEqual(code, 1)
+
+    def test_run_errors_are_reported_in_summary(self):
+        agent = self.stub('echo "You have hit your usage limit"\nexit 1\n')
+        self.run_cli(agent, "--skill", "fix-doc-issues")
+        summary = next(skilltest.RESULTS_DIR.glob("*/summary.json"))
+        data = json.loads(summary.read_text(encoding="utf-8"))
+        self.assertIn("usage limit", data["fix-doc-issues/rate-limit"]["run_errors"][0])
 
     def test_results_are_saved(self):
         agent = self.stub('cat "$SKILLTEST_CASE_DIR/golden.md"\n')

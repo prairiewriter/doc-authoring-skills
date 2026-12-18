@@ -7,7 +7,7 @@ license: MIT
 
 Generate accurate, structured API release notes from diffs in regenerated reference documentation. Separate verified facts from unverified assumptions.
 
-To diff OpenAPI specifications directly, use `api-changelog-skill` instead. See the repository README.
+To diff OpenAPI specifications directly, use `api-changelog-skill` instead (github.com/prairiewriter/api-changelog-skill).
 
 ## When to use
 
