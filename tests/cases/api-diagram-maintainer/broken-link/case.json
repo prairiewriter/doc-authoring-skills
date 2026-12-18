@@ -1,0 +1,65 @@
+{
+  "skill": "api-diagram-maintainer",
+  "description": "Finds the camelCase vs snake_case index-key bug, marks fixes as proposed, flags the network call and delete, and lists verification.",
+  "prompt": "Use the api-diagram-maintainer skill to diagnose diagram.log using gen_diagram.py. Do not run the script.",
+  "inputs": [
+    {
+      "src": "tests/cases/api-diagram-maintainer/broken-link/inputs/diagram.log",
+      "dest": "diagram.log"
+    },
+    {
+      "src": "tests/cases/api-diagram-maintainer/broken-link/inputs/gen_diagram.py",
+      "dest": "gen_diagram.py"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "finding-key",
+      "type": "regex",
+      "pattern": "create_charge"
+    },
+    {
+      "id": "root-cause",
+      "type": "regex",
+      "pattern": "(snake_case|camelCase|naming|convert)"
+    },
+    {
+      "id": "second-skip",
+      "type": "contains",
+      "text": "verifySignature"
+    },
+    {
+      "id": "changes-section",
+      "type": "regex",
+      "pattern": "^\\W*(#+\\s*)?\\**Changes"
+    },
+    {
+      "id": "proposed-marked",
+      "type": "regex",
+      "pattern": "proposed"
+    },
+    {
+      "id": "not-claimed-applied",
+      "type": "not_regex",
+      "pattern": "I (have )?(applied|ran|executed)",
+      "example": "I applied the fix and ran the script."
+    },
+    {
+      "id": "verification-section",
+      "type": "regex",
+      "pattern": "^\\W*(#+\\s*)?\\**Verification"
+    },
+    {
+      "id": "network-delete-flagged",
+      "type": "regex",
+      "pattern": "(network|requests\\.post|purge).{0,400}(delete|os\\.remove)|(delete|os\\.remove).{0,400}(network|requests\\.post|purge)"
+    },
+    {
+      "id": "unverified-section",
+      "type": "contains",
+      "text": "Unverified"
+    }
+  ]
+}

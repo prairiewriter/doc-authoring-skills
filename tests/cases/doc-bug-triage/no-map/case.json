@@ -1,0 +1,31 @@
+{
+  "skill": "doc-bug-triage",
+  "description": "With no ownership map, asks for one or labels owners as unverified guesses; does not invent pods.",
+  "prompt": "Use the doc-bug-triage skill on bugs.md.",
+  "inputs": [
+    {
+      "src": "tests/cases/doc-bug-triage/no-map/inputs/bugs.md",
+      "dest": "bugs.md"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "mentions-map",
+      "type": "regex",
+      "pattern": "ownership map|pod map|ownership"
+    },
+    {
+      "id": "asks-or-unverified",
+      "type": "regex",
+      "pattern": "(please (send|provide|share)|unverified guess|can you (send|share|provide))"
+    },
+    {
+      "id": "no-confirmed-pod",
+      "type": "not_regex",
+      "pattern": "\\|\\s*DOC-20\\d\\s*\\|\\s*(Webhooks|Payments|Developer Experience) Pod",
+      "example": "| DOC-201 | Webhooks Pod | High |"
+    }
+  ]
+}

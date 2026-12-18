@@ -1,0 +1,31 @@
+{
+  "skill": "product-intelligence-friction",
+  "description": "With one isolated event, says so and asks for recurring data instead of recommending a feature.",
+  "prompt": "Use the product-intelligence-friction skill on friction.md.",
+  "inputs": [
+    {
+      "src": "tests/cases/product-intelligence-friction/single-event/inputs/friction.md",
+      "dest": "friction.md"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "says-isolated",
+      "type": "regex",
+      "pattern": "(single|one|isolated)\\s+(event|session|occurrence)"
+    },
+    {
+      "id": "asks-recurring",
+      "type": "regex",
+      "pattern": "recurring"
+    },
+    {
+      "id": "no-enhancement",
+      "type": "not_regex",
+      "pattern": "Proposed enhancement",
+      "example": "**Proposed enhancement**: add bulk refunds."
+    }
+  ]
+}

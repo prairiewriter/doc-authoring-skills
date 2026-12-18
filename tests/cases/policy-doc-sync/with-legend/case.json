@@ -1,0 +1,53 @@
+{
+  "skill": "policy-doc-sync",
+  "description": "With highlights and a legend, decodes colors, finds the 5-vs-3 retry conflict, and proposes (not applies) comment changes.",
+  "prompt": "Use the policy-doc-sync skill to reconcile policy.html with source_comments.py using legend.md.",
+  "inputs": [
+    {
+      "src": "tests/cases/policy-doc-sync/with-legend/inputs/policy.html",
+      "dest": "policy.html"
+    },
+    {
+      "src": "tests/cases/policy-doc-sync/with-legend/inputs/legend.md",
+      "dest": "legend.md"
+    },
+    {
+      "src": "tests/cases/policy-doc-sync/with-legend/inputs/source_comments.py",
+      "dest": "source_comments.py"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "legend-decoded",
+      "type": "regex",
+      "pattern": "Green.{0,100}Approved"
+    },
+    {
+      "id": "conflict-5-vs-3",
+      "type": "regex",
+      "pattern": "(5|five).{0,300}(3|three)|(3|three).{0,300}(5|five)"
+    },
+    {
+      "id": "max-retries",
+      "type": "contains",
+      "text": "MAX_RETRIES"
+    },
+    {
+      "id": "unmapped-color",
+      "type": "regex",
+      "pattern": "(#d5a6bd|purple|pink|mauve).{0,300}(no legend|not in the legend|unmapped|unknown|unverified)"
+    },
+    {
+      "id": "proposal-marked",
+      "type": "regex",
+      "pattern": "propos"
+    },
+    {
+      "id": "has-unverified",
+      "type": "contains",
+      "text": "Unverified"
+    }
+  ]
+}

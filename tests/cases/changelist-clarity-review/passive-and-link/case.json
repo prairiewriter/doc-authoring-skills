@@ -1,0 +1,41 @@
+{
+  "skill": "changelist-clarity-review",
+  "description": "Reviews language only, rewrites passive text, and marks the unverifiable link as unverified.",
+  "prompt": "Use the changelist-clarity-review skill to review sample.diff.",
+  "inputs": [
+    {
+      "src": "examples/changelist-clarity-review/sample.diff",
+      "dest": "sample.diff"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "table-header",
+      "type": "regex",
+      "pattern": "\\|\\s*Location.*\\|\\s*Issue.*\\|\\s*Suggested rewrite"
+    },
+    {
+      "id": "passive-flagged",
+      "type": "regex",
+      "pattern": "passive"
+    },
+    {
+      "id": "rewrite-reject",
+      "type": "regex",
+      "pattern": "Reject requests"
+    },
+    {
+      "id": "link-unverified",
+      "type": "regex",
+      "pattern": "payload-fields\\.md.{0,400}Unverified|Unverified.{0,400}payload-fields\\.md"
+    },
+    {
+      "id": "no-code-logic-review",
+      "type": "not_regex",
+      "pattern": "logic error|race condition",
+      "example": "This has a race condition."
+    }
+  ]
+}

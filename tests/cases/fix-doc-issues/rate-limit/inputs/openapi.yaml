@@ -1,0 +1,9 @@
+openapi: 3.0.3
+info:
+  title: Example API
+  version: "2.0"
+x-rate-limit:
+  requests: 100
+  window: minute
+  scope: api_key
+paths: {}

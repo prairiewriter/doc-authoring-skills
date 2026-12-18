@@ -1,0 +1,40 @@
+{
+  "skill": "product-intelligence-friction",
+  "description": "With four sessions showing the same gap, reports one pattern with count, intent, bug-ID evidence, and a proposed enhancement.",
+  "prompt": "Use the product-intelligence-friction skill on friction.md.",
+  "inputs": [
+    {
+      "src": "tests/cases/product-intelligence-friction/recurring-gap/inputs/friction.md",
+      "dest": "friction.md"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "pattern",
+      "type": "regex",
+      "pattern": "bulk refund"
+    },
+    {
+      "id": "count",
+      "type": "regex",
+      "pattern": "(4|four)\\s+(sessions|occurrences)"
+    },
+    {
+      "id": "intent",
+      "type": "regex",
+      "pattern": "User intent"
+    },
+    {
+      "id": "enhancement",
+      "type": "contains",
+      "text": "Proposed enhancement"
+    },
+    {
+      "id": "unverified",
+      "type": "contains",
+      "text": "Unverified"
+    }
+  ]
+}

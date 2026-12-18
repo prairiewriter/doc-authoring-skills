@@ -1,0 +1,52 @@
+{
+  "skill": "release-notes-from-diffs",
+  "description": "Breaking change is listed before new features; unchanged context lines are not reported as changes.",
+  "prompt": "Use the release-notes-from-diffs skill to draft release notes from sample.diff.",
+  "inputs": [
+    {
+      "src": "examples/release-notes-from-diffs/sample.diff",
+      "dest": "sample.diff"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "breaking-heading",
+      "type": "regex",
+      "pattern": "^#+\\s*Breaking changes"
+    },
+    {
+      "id": "currency-mentioned",
+      "type": "contains",
+      "text": "currency"
+    },
+    {
+      "id": "currency-required",
+      "type": "regex",
+      "pattern": "currency.{0,200}required"
+    },
+    {
+      "id": "breaking-before-new",
+      "type": "before",
+      "first": "Breaking changes",
+      "second": "New features"
+    },
+    {
+      "id": "new-feature",
+      "type": "contains",
+      "text": "statement_descriptor"
+    },
+    {
+      "id": "unverified-section",
+      "type": "contains",
+      "text": "Unverified"
+    },
+    {
+      "id": "capture-method-not-a-change",
+      "type": "not_regex",
+      "pattern": "capture_method",
+      "example": "- `capture_method` now supports manual."
+    }
+  ]
+}
