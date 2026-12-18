@@ -20,7 +20,7 @@ Confirm that you have:
 - The list or queue of bugs to triage. Each bug needs a title, a symptom, and an affected path or API area.
 - A team or pod ownership map, supplied by the user or stored as `references/pod-ownership.md` in this skill's folder.
 
-Use only an ownership map that the team supplied. A sample map is in the repository's `examples/doc-bug-triage/` folder for illustration. Don't use it to route real bugs.
+Use only an ownership map that the team supplied. Don't use a sample or example map to route real bugs.
 
 If you have no ownership map, stop and ask for one, or label every suggested owner as an unverified guess for a person to confirm.
 

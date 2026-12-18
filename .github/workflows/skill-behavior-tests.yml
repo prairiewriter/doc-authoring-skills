@@ -2,7 +2,8 @@ name: Skill behavior tests (live)
 
 # Manual only. Runs each skill against a real model, so it costs usage and the
 # results vary between runs. Needs the repository secret ANTHROPIC_API_KEY.
-# Status: not yet run. The agent command and flags are untested.
+# Status: this workflow has not run. The same command ran once on a Windows
+# machine (Dec 18, 2026), not in GitHub Actions.
 
 on:
   workflow_dispatch:
@@ -26,6 +27,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

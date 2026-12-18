@@ -285,9 +285,22 @@ def build_workspace(case: Case, workspace: Path, root: Path = ROOT) -> None:
         shutil.copyfile(root / item["src"], destination)
 
 
+def split_command(command: str, windows: bool | None = None) -> list[str]:
+    """Split an agent command into arguments.
+
+    POSIX rules treat a backslash as an escape, which corrupts Windows paths such as
+    C:\\Tools\\agent.exe. On Windows, split without escapes and strip the outer quotes.
+    """
+    windows = os.name == "nt" if windows is None else windows
+    if not windows:
+        return shlex.split(command)
+    tokens = shlex.split(command, posix=False)
+    return [t[1:-1] if len(t) >= 2 and t[0] == t[-1] and t[0] in "\"'" else t for t in tokens]
+
+
 def run_agent(case: Case, agent_cmd: str, timeout: int, run_index: int) -> tuple[str, str | None]:
     """Run the agent once. Returns (output, error). error is None on success."""
-    template = shlex.split(agent_cmd)
+    template = split_command(agent_cmd)
     argv = [case.data["prompt"] if token == "{prompt}" else token for token in template]
     if shutil.which(argv[0]) is None:
         return "", f"agent command not found: {argv[0]}"
@@ -368,15 +381,26 @@ def command_run(args: argparse.Namespace) -> int:
         case_dir = out_root / case.skill / case.name
         case_dir.mkdir(parents=True, exist_ok=True)
         failures: dict[str, int] = {}
+        run_errors: list[str] = []
         for _, index, output, error, failed in mine:
             (case_dir / f"run{index}.md").write_text(output or f"[{error}]", encoding="utf-8")
+            if error:
+                run_errors.append(" ".join((output or error).split())[:160])
             for ident in failed:
                 failures[ident] = failures.get(ident, 0) + 1
         ok = passes >= needed
         failed_cases += 0 if ok else 1
-        summary[case.label] = {"passes": passes, "runs": len(mine), "needed": needed, "failed_assertions": failures}
+        summary[case.label] = {
+            "passes": passes,
+            "runs": len(mine),
+            "needed": needed,
+            "failed_assertions": failures,
+            "run_errors": run_errors,
+        }
         detail = "" if not failures else "  failed: " + ", ".join(f"{k} x{v}" for k, v in sorted(failures.items()))
         print(f"{'PASS' if ok else 'FAIL'} {case.label}: {passes}/{len(mine)} runs passed (need {needed}){detail}")
+        if run_errors:
+            print(f"     first run error: {run_errors[0]}")
     out_root.mkdir(parents=True, exist_ok=True)
     (out_root / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"Outputs and summary saved in {out_root}")
