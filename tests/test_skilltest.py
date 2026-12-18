@@ -214,6 +214,25 @@ class RunTests(unittest.TestCase):
         )
         self.assertEqual(self.run_cli(agent, "--skill", "doc-bug-triage"), 0)
 
+    def test_non_utf8_and_non_ascii_output_does_not_crash(self):
+        # Invalid UTF-8 byte (0x8f) plus a valid em dash; the harness must not crash.
+        agent = self.stub("printf '\\217 \\342\\200\\224 ok\\n'\n")
+        case = skilltest.load_cases("doc-bug-triage", "no-map")[0]
+        output, error = skilltest.run_agent(case, agent + " {prompt}", 30, 1)
+        self.assertIsNone(error)
+        self.assertIn("\u2014", output)
+
+    def test_crash_in_one_run_does_not_abort_suite(self):
+        original = skilltest.run_agent
+        def boom(*args, **kwargs):
+            raise RuntimeError("boom")
+        skilltest.run_agent = boom
+        try:
+            code = skilltest.main(["run", "--agent-cmd", "x {prompt}", "--runs", "1", "--skill", "doc-bug-triage"])
+        finally:
+            skilltest.run_agent = original
+        self.assertEqual(code, 1)
+
     def test_results_are_saved(self):
         agent = self.stub('cat "$SKILLTEST_CASE_DIR/golden.md"\n')
         self.run_cli(agent, "--skill", "fix-doc-issues")
