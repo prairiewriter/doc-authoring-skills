@@ -80,7 +80,7 @@ In Claude Code or a CI runner, skills can run non-interactively against local fi
 - **Recommended on pull requests:** Run `changelist-clarity-review` on pull requests that change documentation or API comments. Run `release-notes-from-diffs` selectively, such as on reference spec changes or a release label.
 - **Don't block merges.** Keep skill checks advisory and pass only the changed files. Run batch log analysis (`agent-friction-analyzer`, `product-intelligence-friction`), queue triage (`doc-bug-triage`), and multi-gate edits (`fix-doc-issues`) on demand or on a schedule.
 
-## Try a skill by hand
+## Tests
 
 Use the fixtures in `examples/` to see how a skill behaves before you run it on real artifacts. The fixtures are outside `skills/` so agents don't load sample data during normal runs. To score skills automatically, see [Test skill behavior](#test-skill-behavior).
 
