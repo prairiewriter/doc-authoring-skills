@@ -1,6 +1,6 @@
 # Internal authoring agent skills
 
-A collection of 8 modular AI agent skills that follow the [Agent Skills specification](https://agentskills.io/specification). They're inspired by Tom Johnson's writing on internal skills for documentation workflows, such as [Developing internal skills for recurring documentation processes like release notes](https://idratherbewriting.com/blog/internal-skills-release-docs).
+A collection of 11 modular AI agent skills that follow the [Agent Skills specification](https://agentskills.io/specification). They're inspired by Tom Johnson's writing on internal skills for documentation workflows, such as [Developing internal skills for recurring documentation processes like release notes](https://idratherbewriting.com/blog/internal-skills-release-docs).
 
 Each skill is a folder with a `SKILL.md` file that has YAML frontmatter. Agents read only the `name` and `description` first. They load the full instructions, and any supporting files, when a task matches.
 
@@ -28,6 +28,9 @@ Pick skills by workflow stage, available inputs, and whether you need a quick re
 | Skill | Purpose | Example trigger |
 | :--- | :--- | :--- |
 | [`release-notes-from-diffs`](skills/release-notes-from-diffs/SKILL.md) | Derives API changes from reference doc diffs, flags breaking changes, and drafts release notes. Separates verified facts from unverified items. | *"Compare two API reference snippets and draft release notes, checking for breaking changes."* |
+| [`docs-impact-planner`](skills/docs-impact-planner/SKILL.md) | Maps code or OpenAPI diffs to impacted documentation topics and open questions before drafting. | Plan a diff against `docs/` before editing. |
+| [`vale-rule-tuner`](skills/vale-rule-tuner/SKILL.md) | Converts style rules into Vale YAML rules and triages Vale alerts without altering code tokens. | Turn a style rule into a Vale check. |
+| [`reader-check-rubric`](skills/reader-check-rubric/SKILL.md) | Audits drafts from a first-time reader perspective for missing prerequisites and failure modes. | Audit a guide before publication. |
 | [`changelist-clarity-review`](skills/changelist-clarity-review/SKILL.md) | Reviews engineering changelists (CLs) for clarity, active voice, phrasing, and broken links before docs regenerate. | *"Review an engineering changelist diff for documentation clarity and phrasing."* |
 | [`policy-doc-sync`](skills/policy-doc-sync/SKILL.md) | Decodes color-highlighted policy docs, reconciles them with source code comments, and produces clean output. | *"Reconcile a highlighted policy doc with source code comments."* |
 | [`api-diagram-maintainer`](skills/api-diagram-maintainer/SKILL.md) | Runs and repairs scripts that generate API tree diagrams linked to reference documentation. | *"Inspect a diagram generation log and fix broken reference links."* |

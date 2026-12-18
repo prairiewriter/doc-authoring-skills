@@ -1,0 +1,13 @@
+diff --git a/openapi/payments.yaml b/openapi/payments.yaml
+index 1111111..2222222 100644
+--- a/openapi/payments.yaml
++++ b/openapi/payments.yaml
+@@ -40,7 +40,7 @@ paths:
+   /v1/payments:
+     post:
+       parameters:
+         - name: idempotency_key
+           in: header
+-          required: false
++          required: true
+           schema:

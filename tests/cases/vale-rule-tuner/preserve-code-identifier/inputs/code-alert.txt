@@ -1,0 +1,1 @@
+docs/auth/sso.md:22:1:Google.SignIn:Use 'sign in' instead of 'log in' in `oauth_login_url`.

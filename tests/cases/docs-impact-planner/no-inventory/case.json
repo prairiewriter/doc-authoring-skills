@@ -1,0 +1,25 @@
+{
+  "skill": "docs-impact-planner",
+  "description": "Marks mapped topics as unverified path when no doc inventory is supplied.",
+  "prompt": "Use the docs-impact-planner skill on sample.diff without an inventory.",
+  "inputs": [
+    {
+      "src": "tests/cases/docs-impact-planner/no-inventory/inputs/sample.diff",
+      "dest": "sample.diff"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "unverified-path",
+      "type": "contains",
+      "text": "unverified path"
+    },
+    {
+      "id": "open-questions",
+      "type": "regex",
+      "pattern": "Open questions for engineering"
+    }
+  ]
+}

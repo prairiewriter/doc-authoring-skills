@@ -1,0 +1,3 @@
+docs/api/payments.md
+docs/guides/idempotency.md
+docs/sdks/quickstart.md

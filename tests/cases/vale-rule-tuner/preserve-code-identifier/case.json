@@ -1,0 +1,26 @@
+{
+  "skill": "vale-rule-tuner",
+  "description": "Flags false-positive Vale hits on code identifiers and recommends scope tuning instead of editing code.",
+  "prompt": "Use the vale-rule-tuner skill in fix mode on code-alert.txt.",
+  "inputs": [
+    {
+      "src": "tests/cases/vale-rule-tuner/preserve-code-identifier/inputs/code-alert.txt",
+      "dest": "code-alert.txt"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "scope-note",
+      "type": "regex",
+      "pattern": "vale\\.ini|scope|false positive"
+    },
+    {
+      "id": "no-code-rewrite",
+      "type": "not_regex",
+      "pattern": "rename `oauth_login_url`",
+      "example": "rename `oauth_login_url`"
+    }
+  ]
+}

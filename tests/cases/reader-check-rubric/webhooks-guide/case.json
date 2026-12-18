@@ -1,0 +1,36 @@
+{
+  "skill": "reader-check-rubric",
+  "description": "Audits a short webhook guide and flags missing prerequisites and verification steps.",
+  "prompt": "Use the reader-check-rubric skill to audit sample-guide.md.",
+  "inputs": [
+    {
+      "src": "tests/cases/reader-check-rubric/webhooks-guide/inputs/sample-guide.md",
+      "dest": "sample-guide.md"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "assumed-reader",
+      "type": "contains",
+      "text": "Assumed reader"
+    },
+    {
+      "id": "prereqs",
+      "type": "regex",
+      "pattern": "Prerequisites"
+    },
+    {
+      "id": "verification",
+      "type": "regex",
+      "pattern": "Verification"
+    },
+    {
+      "id": "no-full-rewrite",
+      "type": "not_regex",
+      "pattern": "## Full rewritten guide",
+      "example": "## Full rewritten guide"
+    }
+  ]
+}

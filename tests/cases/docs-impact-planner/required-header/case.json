@@ -1,0 +1,40 @@
+{
+  "skill": "docs-impact-planner",
+  "description": "Maps a required header change to impacted docs and flags open questions without rewriting docs.",
+  "prompt": "Use the docs-impact-planner skill on sample.diff with inventory.txt.",
+  "inputs": [
+    {
+      "src": "tests/cases/docs-impact-planner/required-header/inputs/sample.diff",
+      "dest": "sample.diff"
+    },
+    {
+      "src": "tests/cases/docs-impact-planner/required-header/inputs/inventory.txt",
+      "dest": "inventory.txt"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "table-present",
+      "type": "regex",
+      "pattern": "\\|\\s*Topic or file path"
+    },
+    {
+      "id": "breaking-risk",
+      "type": "regex",
+      "pattern": "\\bbreaking\\b"
+    },
+    {
+      "id": "open-questions",
+      "type": "regex",
+      "pattern": "Open questions for engineering"
+    },
+    {
+      "id": "no-rewritten-spec",
+      "type": "not_regex",
+      "pattern": "openapi:\\s*3\\.",
+      "example": "openapi: 3.1.0"
+    }
+  ]
+}
