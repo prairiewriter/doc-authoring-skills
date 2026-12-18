@@ -1,6 +1,7 @@
 ---
 name: doc-bug-triage
 description: Route documentation and agent-friction bugs to the right team or pod based on domain ownership. Use when triaging a backlog of doc bugs, assigning issues across product pods, or prioritizing automated bug reports.
+license: MIT
 ---
 # Doc bug triage
 
@@ -8,31 +9,40 @@ Sort incoming documentation and agent-friction bugs and route each one to the co
 
 ## When to use
 
-- Triaging a queue of newly filed documentation bugs or automated agent-friction reports.
-- Mapping issues to specific product areas, APIs, or engineering pods.
-- Deciding whether to route a bug to another team or handle it directly in documentation.
+- Triaging a queue of new documentation bugs or automated agent-friction reports.
+- Mapping issues to product areas, APIs, or engineering pods.
+- Deciding whether to route a bug to another team or fix it in the documentation.
 
 ## Input contract
 
 Confirm that you have:
-- The list or queue of bugs to triage.
-- The team or pod ownership mapping (such as `references/pod-ownership.md` or an inline team list).
 
-If you do not have an ownership map, stop and ask for it (or label suggested owners as unverified guesses for human confirmation).
+- The list or queue of bugs to triage. Each bug needs a title, a symptom, and an affected path or API area.
+- A team or pod ownership map, supplied by the user or stored as `references/pod-ownership.md` in this skill's folder.
+
+Use only an ownership map that the team supplied. A sample map is in the repository's `examples/doc-bug-triage/` folder for illustration. Don't use it to route real bugs.
+
+If you have no ownership map, stop and ask for one, or label every suggested owner as an unverified guess for a person to confirm.
 
 ## Steps
 
-1. **Review the bug list**: Inspect each bug's title, affected API or documentation path, and symptom.
-2. **Determine ownership**: Match each issue to the responsible team or pod by using the provided team or domain mapping (or note if ownership is unclear). For attribution or history checks, inspect the actual source or relevant history rather than self-healing or generated artifacts alone.
-3. **Assess urgency and actionability**: Flag bugs that are easy to fix directly in documentation (handoff to `fix-doc-issues`) versus those that require engineering clarification or product enhancement (handoff to `product-intelligence-friction`).
-4. **Output routing table**: Present a clear table mapping each bug to its target pod, recommended assignee type, next skill or workflow, and a one-line rationale. This skill produces a routing recommendation rather than modifying bug trackers or files in place.
+1. **Review the bug list.** Read each bug's title, affected path or API area, and symptom.
+2. **Determine ownership.** Match each bug to the owning team or pod using the ownership map. If ownership is unclear, say so. To confirm who owns an area, check the source files or their change history, not just generated artifacts.
+3. **Assess actionability.** Decide the next workflow for each bug:
+   - `doc-fix`: A writer can fix it in the documentation. Hand off to `fix-doc-issues`.
+   - `eng-review`: Engineering must confirm the behavior before anyone changes the docs.
+   - `product-gap`: The product lacks a capability. Hand off to `product-intelligence-friction`.
+4. **Set priority.** Use **High** when the bug blocks users or agents from completing a documented task, **Medium** when it causes confusion but a workaround exists, and **Low** for cosmetic issues. Use your team's scale if it has one.
+5. **Output the routing table.** Don't change bug trackers or files. Present a recommendation only.
 
 ## Output schema
 
-| Bug or ID | Target pod | Assignee type (`doc-fix` or `eng-review` or `product-gap`) | Next workflow | Rationale |
-| :--- | :--- | :--- | :--- | :--- |
+| Bug or ID | Target pod | Priority | Assignee type | Next workflow | Rationale |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+
+Assignee type is `doc-fix`, `eng-review`, or `product-gap`.
 
 ## Gotchas
 
-- Engineering pods easily ignore automated bugs unless they are clearly prioritized and include concise evidence.
-- When ownership is ambiguous, flag the bug for confirmation rather than guessing.
+- Engineering pods tend to ignore automated bugs unless they're prioritized and include concise evidence.
+- When ownership is ambiguous, flag the bug for confirmation. Don't guess.

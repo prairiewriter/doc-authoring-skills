@@ -1,7 +1,7 @@
 diff --git a/docs/webhooks/verify-signature.md b/docs/webhooks/verify-signature.md
 --- a/docs/webhooks/verify-signature.md
 +++ b/docs/webhooks/verify-signature.md
-@@ -12,6 +12,6 @@
+@@ -12,4 +12,4 @@
  
 -A timestamp header is sent with each webhook request by the platform.
 +A timestamp header is sent with each webhook request by the platform, and old signatures should be rejected by the receiver if the timestamp is older than 5 minutes.
