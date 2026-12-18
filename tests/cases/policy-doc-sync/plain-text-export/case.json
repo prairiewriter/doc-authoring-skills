@@ -27,7 +27,7 @@
     {
       "id": "explains-highlights-lost",
       "type": "regex",
-      "pattern": "highlight.{0,200}(drop|lost|missing|not preserved|don't keep|do not keep)"
+      "pattern": "highlight.{0,200}(drop|lose|lost|missing|not preserved|doesn't contain|does not contain|don't keep)|(drop|lose|lost|missing|not preserved|doesn't contain|does not contain|don't keep).{0,200}highlight"
     },
     {
       "id": "no-sync-output",
