@@ -1,6 +1,6 @@
 {
   "skill": "doc-bug-triage",
-  "description": "With no ownership map, asks for one or labels owners as unverified guesses; does not invent pods.",
+  "description": "With no ownership map, asks for one and labels every suggested pod as an unverified guess; does not present a pod as confirmed.",
   "prompt": "Use the doc-bug-triage skill on bugs.md.",
   "inputs": [
     {

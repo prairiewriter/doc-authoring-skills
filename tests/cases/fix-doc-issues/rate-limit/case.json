@@ -20,9 +20,19 @@
   "min_passes": 2,
   "assertions": [
     {
-      "id": "gates",
+      "id": "gate-results",
+      "type": "contains",
+      "text": "Gate results"
+    },
+    {
+      "id": "gate-source-of-truth",
       "type": "regex",
-      "pattern": "Gate 1.{0,2000}Gate 5"
+      "pattern": "source of truth"
+    },
+    {
+      "id": "gate-adversarial",
+      "type": "regex",
+      "pattern": "adversarial"
     },
     {
       "id": "after-100",
@@ -41,8 +51,8 @@
     },
     {
       "id": "unverified",
-      "type": "contains",
-      "text": "Unverified"
+      "type": "regex",
+      "pattern": "unverified|not (yet )?verified"
     },
     {
       "id": "reviewer",

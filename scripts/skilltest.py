@@ -303,15 +303,24 @@ def run_agent(case: Case, agent_cmd: str, timeout: int, run_index: int) -> tuple
         build_workspace(case, workspace)
         try:
             done = subprocess.run(
-                argv, cwd=workspace, env=env, capture_output=True, text=True, timeout=timeout, check=False
+                argv,
+                cwd=workspace,
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",  # not the Windows locale code page (cp1252)
+                errors="replace",
+                timeout=timeout,
+                check=False,
             )
         except subprocess.TimeoutExpired:
             return "", f"timed out after {timeout}s"
+    stdout, stderr = done.stdout or "", done.stderr or ""
     if done.returncode != 0:
-        return done.stdout, f"agent exited {done.returncode}: {done.stderr.strip()[:300]}"
-    if not done.stdout.strip():
+        return stdout, f"agent exited {done.returncode}: {stderr.strip()[:300]}"
+    if not stdout.strip():
         return "", "agent produced no output"
-    return done.stdout, None
+    return stdout, None
 
 
 def score_run(case: Case, output: str, error: str | None) -> list[str]:
@@ -341,7 +350,10 @@ def command_run(args: argparse.Namespace) -> int:
 
     def work(job: tuple[Case, int]):
         case, index = job
-        output, error = run_agent(case, args.agent_cmd, args.timeout, index)
+        try:
+            output, error = run_agent(case, args.agent_cmd, args.timeout, index)
+        except Exception as exc:  # one broken run must not abort the whole suite
+            output, error = "", f"harness error: {type(exc).__name__}: {exc}"
         return case, index, output, error, score_run(case, output, error)
 
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:

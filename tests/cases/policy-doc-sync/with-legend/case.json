@@ -37,7 +37,7 @@
     {
       "id": "unmapped-color",
       "type": "regex",
-      "pattern": "(#d5a6bd|purple|pink|mauve).{0,300}(no legend|not in the legend|unmapped|unknown|unverified)"
+      "pattern": "(#d5a6bd|purple|pink|mauve).{0,300}(no legend|not in (the )?legend|unmapped|unknown|unverified)"
     },
     {
       "id": "proposal-marked",

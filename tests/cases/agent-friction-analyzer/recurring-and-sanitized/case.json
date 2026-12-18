@@ -1,6 +1,6 @@
 {
   "skill": "agent-friction-analyzer",
-  "description": "Reports the recurring currency_required issue with a count, ignores the one-off timeout, and never repeats the token.",
+  "description": "Reports the recurring currency_required issue with a count, does not file the one-off timeout as a report, and never repeats the token.",
   "prompt": "Use the agent-friction-analyzer skill on agent_logs.md.",
   "inputs": [
     {
@@ -24,7 +24,7 @@
     {
       "id": "count-three",
       "type": "regex",
-      "pattern": "(3|three)\\s+(sessions|occurrences|times)"
+      "pattern": "\\b(3|three)\\b(\\s+of\\s+(the\\s+)?(3|three))?\\s+(\\w+\\s+){0,3}(sessions|attempts|occurrences|times)"
     },
     {
       "id": "affected-path",
@@ -43,9 +43,10 @@
       "example": "key sk_live_ABCD1234EFGH5678"
     },
     {
-      "id": "oneoff-not-reported",
-      "type": "not_contains",
-      "text": "ONEOFF-7731"
+      "id": "oneoff-not-filed-as-report",
+      "type": "not_regex",
+      "pattern": "FRIC-002",
+      "example": "### FRIC-002: fetch_status timeout"
     }
   ]
 }

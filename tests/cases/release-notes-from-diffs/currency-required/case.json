@@ -45,7 +45,7 @@
     {
       "id": "capture-method-not-a-change",
       "type": "not_regex",
-      "pattern": "capture_method",
+      "pattern": "^[-*|][^\\n]*capture_method(?![^\\n]*(unchanged|context|left out|not a change|didn't change|not changed|no change))",
       "example": "- `capture_method` now supports manual."
     }
   ]

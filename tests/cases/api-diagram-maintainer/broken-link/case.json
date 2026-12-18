@@ -58,8 +58,8 @@
     },
     {
       "id": "unverified-section",
-      "type": "contains",
-      "text": "Unverified"
+      "type": "regex",
+      "pattern": "unverified|not (yet )?verified"
     }
   ]
 }

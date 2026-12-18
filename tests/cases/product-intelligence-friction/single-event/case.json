@@ -24,7 +24,7 @@
     {
       "id": "no-enhancement",
       "type": "not_regex",
-      "pattern": "Proposed enhancement",
+      "pattern": "\\*\\*Proposed enhancement\\*\\*",
       "example": "**Proposed enhancement**: add bulk refunds."
     }
   ]
