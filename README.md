@@ -16,20 +16,20 @@ Use the skills in each phase based on your workflow stage, available inputs, and
 
 | Skill | Purpose | Example trigger |
 | :--- | :--- | :--- |
-| [`release-notes-from-diffs`](skills/release-notes-from-diffs/SKILL.md) | Extrapolates API changes from reference doc diffs, flags breaking changes, and drafts release notes (separating verified facts from unverified items). | *"Compare two API reference snippets and draft release notes checking for breaking changes."* |
+| [`release-notes-from-diffs`](skills/release-notes-from-diffs/SKILL.md) | Extracts API changes from reference doc diffs, flags breaking changes, and drafts release notes (separating verified facts from unverified items). | *"Compare two API reference snippets and draft release notes checking for breaking changes."* |
 | [`changelist-clarity-review`](skills/changelist-clarity-review/SKILL.md) | Reviews incoming engineering changelists (CLs) for clarity, active voice, phrasing, and broken links before docs regenerate. | *"Review an engineering changelist diff for documentation clarity and phrasing."* |
 | [`policy-doc-sync`](skills/policy-doc-sync/SKILL.md) | Decodes color-highlighted policy docs, reconciles them with source code comments, and produces clean output. | *"Reconcile a highlighted policy doc with source code comments."* |
 | [`api-diagram-maintainer`](skills/api-diagram-maintainer/SKILL.md) | Runs and repairs scripts that generate large API tree diagrams linked to reference documentation. | *"Inspect a diagram generation log and fix broken reference links."* |
 
 ### Phase 2: Agent-consumable docs and the feedback loop
 
-Run the triage and resolution loop in sequence—`agent-friction-analyzer` -> `doc-bug-triage` -> `fix-doc-issues`—or escalate to `product-intelligence-friction` when a bug points to a missing product capability rather than a documentation gap.
+Run the triage and resolution loop in sequence (`agent-friction-analyzer` → `doc-bug-triage` → `fix-doc-issues`), or escalate to `product-intelligence-friction` when a bug points to a missing product capability rather than a documentation gap.
 
 | Skill | Purpose | Example trigger |
 | :--- | :--- | :--- |
 | [`agent-friction-analyzer`](skills/agent-friction-analyzer/SKILL.md) | Mines sanitized agent action logs and chat histories for recurring walls and doc gaps, and files structured bug reports. | *"Analyze agent chat logs for recurring friction points and draft bug reports."* |
 | [`doc-bug-triage`](skills/doc-bug-triage/SKILL.md) | Routes documentation and agent-friction bugs to the right team or pod based on domain ownership. | *"Triage a list of doc bugs across the Core API, SDK, and Auth pods."* |
-| [`fix-doc-issues`](skills/fix-doc-issues/SKILL.md) | Fixes documentation bugs through 5 quality gates: validity and scope check, source-of-truth verification, seamless integration, adversarial review, and style and SME sign-off. | *"Fix a documentation bug using the source spec and run an adversarial review."* |
+| [`fix-doc-issues`](skills/fix-doc-issues/SKILL.md) | Fixes documentation bugs through 5 quality gates (validity and scope check, source-of-truth verification, seamless integration, adversarial review, and style and SME sign-off) plus a self-improvement check. | *"Fix a documentation bug using the source spec and run an adversarial review."* |
 
 ### Phase 3: Product intelligence
 
@@ -78,6 +78,23 @@ Use the sample fixtures in `examples/` to test how a skill behaves before runnin
 2. Prompt your assistant with the skill loaded or attached, for example:
    `Use release-notes-from-diffs to draft release notes from examples/release-notes-from-diffs/sample.diff and flag breaking changes.`
 3. Check the output against [`examples/release-notes-from-diffs/expected-output.md`](examples/release-notes-from-diffs/expected-output.md) to confirm breaking changes appear first, additive updates are separated, and unverified items are noted explicitly.
+
+## Validation and CI
+
+Run the local structural validator before opening a pull request:
+
+```bash
+python scripts/validate_skills.py
+```
+
+The validator checks:
+
+- Valid YAML frontmatter with required `name` (kebab-case) and `description` fields in every `skills/*/SKILL.md`.
+- Required sections (`## When to use`, `## Input contract`, `## Steps`, `## Gotchas`).
+- Valid relative Markdown links in `README.md` and `skills/**/*.md`.
+- Directory alignment between `name` in frontmatter and the parent folder name.
+
+GitHub Actions runs this check automatically via `.github/workflows/validate-skills.yml`.
 
 ## License
 
