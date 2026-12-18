@@ -1,0 +1,4 @@
+2026-12-01 10:00:01 INFO  Loading API index from api_index.json
+2026-12-01 10:00:02 WARN  Node 'PaymentsClient.createCharge' has no doc link (index key 'PaymentsClient.create_charge' not found)
+2026-12-01 10:00:02 WARN  Skipped node 'Webhooks.verifySignature': unexpected token at line 42
+2026-12-01 10:00:03 INFO  Rendered 118 nodes, 2 skipped

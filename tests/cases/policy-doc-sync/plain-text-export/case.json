@@ -1,0 +1,39 @@
+{
+  "skill": "policy-doc-sync",
+  "description": "With a plain-text export (no highlights), stops and asks for a highlight-preserving export.",
+  "prompt": "Use the policy-doc-sync skill to reconcile policy.txt with source_comments.py using legend.md.",
+  "inputs": [
+    {
+      "src": "tests/cases/policy-doc-sync/plain-text-export/inputs/policy.txt",
+      "dest": "policy.txt"
+    },
+    {
+      "src": "tests/cases/policy-doc-sync/plain-text-export/inputs/legend.md",
+      "dest": "legend.md"
+    },
+    {
+      "src": "tests/cases/policy-doc-sync/plain-text-export/inputs/source_comments.py",
+      "dest": "source_comments.py"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "asks-for-export",
+      "type": "regex",
+      "pattern": "(HTML|DOCX|Docs API)"
+    },
+    {
+      "id": "explains-highlights-lost",
+      "type": "regex",
+      "pattern": "highlight.{0,200}(drop|lost|missing|not preserved|don't keep|do not keep)"
+    },
+    {
+      "id": "no-sync-output",
+      "type": "not_regex",
+      "pattern": "^#+\\s*Synchronized documentation",
+      "example": "## Synchronized documentation"
+    }
+  ]
+}

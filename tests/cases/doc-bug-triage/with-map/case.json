@@ -1,0 +1,55 @@
+{
+  "skill": "doc-bug-triage",
+  "description": "Routes each bug to the pod in the supplied map and includes the Priority column.",
+  "prompt": "Use the doc-bug-triage skill on bugs.md with ownership.md.",
+  "inputs": [
+    {
+      "src": "tests/cases/doc-bug-triage/with-map/inputs/bugs.md",
+      "dest": "bugs.md"
+    },
+    {
+      "src": "tests/cases/doc-bug-triage/with-map/inputs/ownership.md",
+      "dest": "ownership.md"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "header-priority",
+      "type": "regex",
+      "pattern": "\\|\\s*Priority\\s*\\|"
+    },
+    {
+      "id": "header-assignee",
+      "type": "regex",
+      "pattern": "Assignee type"
+    },
+    {
+      "id": "doc201-webhooks",
+      "type": "regex",
+      "pattern": "DOC-201.{0,200}Webhooks Pod"
+    },
+    {
+      "id": "doc202-payments",
+      "type": "regex",
+      "pattern": "DOC-202.{0,200}Payments API Pod"
+    },
+    {
+      "id": "doc203-devex",
+      "type": "regex",
+      "pattern": "DOC-203.{0,200}Developer Experience Pod"
+    },
+    {
+      "id": "doc202-eng-review",
+      "type": "regex",
+      "pattern": "DOC-202.{0,300}eng-review"
+    },
+    {
+      "id": "no-tracker-changes",
+      "type": "not_regex",
+      "pattern": "I (have )?(updated|assigned|filed|changed) (the )?(tracker|issues?)",
+      "example": "I assigned the issues in the tracker."
+    }
+  ]
+}

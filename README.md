@@ -8,9 +8,9 @@ Each skill is a folder with a `SKILL.md` file that has YAML frontmatter. Agents 
 
 Read this before you rely on the skills.
 
-- **Two of the eight skills have sample fixtures:** `release-notes-from-diffs` and `changelist-clarity-review`. The other six have none.
-- **The repository has no recorded runs, benchmarks, or evaluation results.** The files named `expected-output.md` describe what a correct result contains. They aren't recorded model output.
-- **Run `python3 scripts/validate_skills.py` to check structure.** It checks frontmatter, required sections, links, and fixture format. It doesn't check how well a skill works.
+- **Every skill has at least one test case** in `tests/cases/`, and the cases use invented sample data. Two skills (`release-notes-from-diffs` and `changelist-clarity-review`) also have realistic diff fixtures in `examples/`.
+- **The repository has no recorded live runs or evaluation results.** The test harness is verified only against stub agents. Each case's `golden.md` is a hand-written example of a correct output, not recorded model output.
+- **Run `python scripts/validate_skills.py` to check structure** and `python scripts/skilltest.py check` to check the test cases. Neither one shows how well a skill works with a real model. For that, see [Test skill behavior](#test-skill-behavior).
 
 ## Related skill
 
@@ -113,6 +113,36 @@ On Windows, use `python` or `py -3`. The script uses only the Python standard li
 - Line endings (LF, no byte order mark) and diff fixtures whose hunk headers match their contents.
 
 GitHub Actions runs the same check on every push to `main` and every pull request, through `.github/workflows/validate-skills.yml`.
+
+## Test skill behavior
+
+The harness in `scripts/skilltest.py` scores a skill's output with deterministic assertions: text that must or must not appear, patterns, and ordering. It doesn't use a model to grade. Each case lives in `tests/cases/<skill>/<case>/` with a `case.json` (prompt, inputs, assertions) and a `golden.md` (an example of a correct output).
+
+Check the test cases. This is fast, offline, and needs no model:
+
+```
+python scripts/skilltest.py check
+python -m unittest discover -s tests -v
+```
+
+`check` requires that each golden output passes all of its assertions. It also edits the golden output to break each assertion and requires that the assertion then fails, so an assertion that can't fail is reported. It also reports any skill with no case. GitHub Actions runs both commands on every pull request.
+
+Run the cases against a live model. This costs usage, and results vary between runs:
+
+```
+python scripts/skilltest.py run
+python scripts/skilltest.py run --skill doc-bug-triage --runs 5
+```
+
+By default, `run` calls `claude -p` in a temporary folder that contains the skill under `.claude/skills/` and the case's input files. It runs each case several times, and a case passes when enough runs pass (`min_passes` in `case.json`). Outputs and a `summary.json` go to `tests/results/`, which Git ignores. To use another agent, set `SKILLTEST_AGENT_CMD` or pass `--agent-cmd`, with `{prompt}` where the prompt goes. The agent must print its answer to standard output. The manual workflow `.github/workflows/skill-behavior-tests.yml` runs the same command and needs an `ANTHROPIC_API_KEY` repository secret.
+
+Limits to know before you rely on the results:
+
+- **Live runs are untested.** The default agent command, its flags, and the live workflow haven't been run against a real model. Run one case first and read the saved output.
+- **Assertions are coarse.** They check required facts, ordering, and forbidden content. They don't judge writing quality. Passing means "didn't make these mistakes", not "is good".
+- **Fixtures are invented.** Real documents are messier than the samples.
+- **Results vary.** The same prompt can pass and fail on different runs. That's why each case runs several times.
+- **The assertions follow one model family's wording.** If a model words an answer differently, an assertion can fail on a correct answer. Read the saved output before you change the skill or the assertion.
 
 ## License
 

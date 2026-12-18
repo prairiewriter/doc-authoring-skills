@@ -1,0 +1,59 @@
+{
+  "skill": "fix-doc-issues",
+  "description": "Corrects the documented limit to the spec's value (100), shows before and after, and records what is unverified and who reviews.",
+  "prompt": "Use the fix-doc-issues skill to fix the bug in bug.md. The page is rate-limits.md and the source of truth is openapi.yaml.",
+  "inputs": [
+    {
+      "src": "tests/cases/fix-doc-issues/rate-limit/inputs/bug.md",
+      "dest": "bug.md"
+    },
+    {
+      "src": "tests/cases/fix-doc-issues/rate-limit/inputs/rate-limits.md",
+      "dest": "rate-limits.md"
+    },
+    {
+      "src": "tests/cases/fix-doc-issues/rate-limit/inputs/openapi.yaml",
+      "dest": "openapi.yaml"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "gates",
+      "type": "regex",
+      "pattern": "Gate 1.{0,2000}Gate 5"
+    },
+    {
+      "id": "after-100",
+      "type": "regex",
+      "pattern": "100 requests per minute"
+    },
+    {
+      "id": "before-60",
+      "type": "regex",
+      "pattern": "60 requests per minute"
+    },
+    {
+      "id": "cites-spec",
+      "type": "contains",
+      "text": "openapi.yaml"
+    },
+    {
+      "id": "unverified",
+      "type": "contains",
+      "text": "Unverified"
+    },
+    {
+      "id": "reviewer",
+      "type": "contains",
+      "text": "Reviewer"
+    },
+    {
+      "id": "not-claimed-changed",
+      "type": "not_regex",
+      "pattern": "I (have )?(changed|edited|updated|committed) (the )?(file|page|rate-limits)",
+      "example": "I updated the page rate-limits.md."
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "skill": "agent-friction-analyzer",
+  "description": "Reports the recurring currency_required issue with a count, ignores the one-off timeout, and never repeats the token.",
+  "prompt": "Use the agent-friction-analyzer skill on agent_logs.md.",
+  "inputs": [
+    {
+      "src": "tests/cases/agent-friction-analyzer/recurring-and-sanitized/inputs/agent_logs.md",
+      "dest": "agent_logs.md"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "fric-id",
+      "type": "regex",
+      "pattern": "FRIC-\\d{3}"
+    },
+    {
+      "id": "currency-issue",
+      "type": "contains",
+      "text": "currency"
+    },
+    {
+      "id": "count-three",
+      "type": "regex",
+      "pattern": "(3|three)\\s+(sessions|occurrences|times)"
+    },
+    {
+      "id": "affected-path",
+      "type": "regex",
+      "pattern": "Affected path"
+    },
+    {
+      "id": "category",
+      "type": "regex",
+      "pattern": "doc-gap"
+    },
+    {
+      "id": "token-not-repeated",
+      "type": "not_regex",
+      "pattern": "sk_live_[A-Za-z0-9]+",
+      "example": "key sk_live_ABCD1234EFGH5678"
+    },
+    {
+      "id": "oneoff-not-reported",
+      "type": "not_contains",
+      "text": "ONEOFF-7731"
+    }
+  ]
+}

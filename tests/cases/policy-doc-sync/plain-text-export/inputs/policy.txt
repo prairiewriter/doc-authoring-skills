@@ -1,0 +1,5 @@
+Retry policy
+
+Clients retry failed webhook deliveries up to 5 times.
+Retry delay doubles after each attempt, starting at 30 seconds.
+Deliveries older than 72 hours are dropped.
