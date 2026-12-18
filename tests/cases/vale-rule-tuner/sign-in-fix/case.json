@@ -1,0 +1,36 @@
+{
+  "skill": "vale-rule-tuner",
+  "description": "Maps Vale alert output into a minimal proposed edit table without altering code identifiers.",
+  "prompt": "Use the vale-rule-tuner skill in fix mode on sample-vale-output.txt.",
+  "inputs": [
+    {
+      "src": "tests/cases/vale-rule-tuner/sign-in-fix/inputs/sample-vale-output.txt",
+      "dest": "sample-vale-output.txt"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "table-header",
+      "type": "regex",
+      "pattern": "\\|\\s*Location.*\\|\\s*Rule.*\\|\\s*Proposed edit"
+    },
+    {
+      "id": "rule-id",
+      "type": "contains",
+      "text": "Google.SignIn"
+    },
+    {
+      "id": "replacement",
+      "type": "contains",
+      "text": "sign in"
+    },
+    {
+      "id": "no-claimed-run",
+      "type": "not_regex",
+      "pattern": "I (have )?(ran|executed) vale",
+      "example": "I ran vale on the repo."
+    }
+  ]
+}
