@@ -1,7 +1,7 @@
 diff --git a/docs/reference/v2/payments.md b/docs/reference/v2/payments.md
 --- a/docs/reference/v2/payments.md
 +++ b/docs/reference/v2/payments.md
-@@ -24,10 +24,12 @@
+@@ -24,5 +24,6 @@
  
  ### `POST /v2/charges`
  

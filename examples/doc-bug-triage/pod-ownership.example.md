@@ -1,6 +1,8 @@
-# Sample pod ownership reference
+# Sample pod ownership map
 
-Use a reference file like this inside `skills/doc-bug-triage/references/` to map documentation paths and API areas to owning teams without bloating `SKILL.md`. Replace these sample entries with your own team names and paths.
+This file is sample data. Don't use it to route real bugs.
+
+To use the `doc-bug-triage` skill with your own teams, copy this file to `skills/doc-bug-triage/references/pod-ownership.md` and replace every entry with your team names and paths. A separate reference file keeps `SKILL.md` short.
 
 | Path or API area | Target pod | Default assignee type | Notes |
 | :--- | :--- | :--- | :--- |

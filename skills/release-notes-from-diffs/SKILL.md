@@ -1,48 +1,58 @@
 ---
 name: release-notes-from-diffs
 description: Generate API release notes by analyzing diffs between current and previous reference documentation. Use when a user asks to draft release notes from API diffs, compare reference doc versions, check for breaking changes before a release, or run pre-release documentation checks.
+license: MIT
 ---
 # Release notes from diffs
 
-Generate accurate, structured API release notes from diffs in regenerated reference documentation, while separating verified facts from unverified assumptions.
+Generate accurate, structured API release notes from diffs in regenerated reference documentation. Separate verified facts from unverified assumptions.
+
+To diff OpenAPI specifications directly, use `api-changelog-skill` instead. See the repository README.
 
 ## When to use
 
-- Preparing biweekly or scheduled API release notes from documentation diffs.
-- Checking a new release for breaking changes, such as renamed elements, new required enum values, or removed fields.
-- Auditing the broader documentation corpus for updates triggered by API changes.
+- Preparing release notes from documentation diffs.
+- Checking a new release for breaking changes, such as removed or renamed fields, newly required parameters, or changed types.
+- Finding documentation that needs updates because the API changed.
 
 ## Input contract
 
-Before you start, confirm that you have:
-- Both the previous and current versions of the reference documentation, or a pre-generated diff.
-- Any target style guide, audience notes, or release template (optional).
+Confirm that you have:
 
-If you only have one version and no diff exists, stop and ask for the missing baseline before drafting.
+- Both the previous and current versions of the reference documentation, or a pre-generated diff. Accepted forms: a unified diff, two files or directories, or two Git references.
+- Optional: a style guide, audience notes, or a release template.
+
+If you have only one version and no diff, stop and ask for the missing baseline before drafting.
 
 ## Steps
 
-1. **Run deterministic diffing first**: Use a structured diff tool or exact comparison between the previous and current versions rather than reading raw multi-megabyte specs in full. If a required CLI diff tool is missing, report that clearly instead of guessing.
-2. **Verify each finding against source files**: Confirm every candidate change against the relevant spec or reference sections by searching for the specific path, schema, or symbol name and reading only the surrounding context.
-3. **Extract API changes**: Translate verified diffs into clear, user-facing API change descriptions. If nothing changed, state plainly that no API changes were found instead of padding the output.
-4. **Check for breaking changes**: Flag any change that breaks existing implementations, such as renamed endpoints or fields, removed properties, or newly required enum values, and state what consumers must do when clearly supported by the source.
-5. **Run pre-release checks**: Verify whether the broader documentation corpus or linked diagrams, such as API tree diagrams, need corresponding updates.
-6. **Draft release notes**: Use the output schema below and include a separate section for anything that could not be verified from the provided inputs. This skill drafts release notes and follow-up checklists for review rather than editing repository files in place unless explicitly asked.
-7. **Self-improvement check**: Note any friction that you encounter during diff analysis or drafting and suggest concise updates to improve this skill for the next release cycle.
+1. **Produce a deterministic diff.** Read the supplied diff, or generate one with a tool such as `git diff <old> <new> -- <path>` or `git diff --no-index <old> <new>`. Don't compare large files by reading them in full. If a required tool is missing, say so instead of guessing.
+2. **Verify each finding against the source.** For every candidate change, search for the specific path, schema, or symbol name and read only the surrounding context.
+3. **Describe the API changes.** Translate verified diffs into user-facing change descriptions. If nothing changed, state that no API changes were found. Don't pad the output.
+4. **Check for breaking changes.** Flag any change that can break existing integrations, including:
+   - Removed or renamed endpoints, fields, or parameters.
+   - Newly required request parameters.
+   - Changed types, formats, or default values.
+   - Removed enum values or stricter validation.
+
+   State the action consumers must take only when the source supports it. Treat added response enum values as potentially breaking for strict clients, and list them under **Unverified items** unless the source says otherwise.
+5. **Check dependent content.** Identify pages, tutorials, or diagrams, such as API tree diagrams, that need matching updates.
+6. **Draft the release notes.** Use the output schema. Draft for review. Don't edit repository files unless asked.
 
 ## Output schema
 
-Organize findings under these headings (omit empty categories or state "None verified"):
+Use these headings. Omit an empty category or write "None verified."
 
-- **Breaking changes** (`Endpoint / Symbol` - what changed and required action)
-- **New features** (`Endpoint / Symbol` - summary)
-- **Updates** (`Endpoint / Symbol` - summary)
-- **Deprecations** (`Endpoint / Symbol` - summary and timeline if stated in source)
-- **Documentation and diagram follow-ups** (pages or diagrams requiring updates)
-- **Unverified items** (anything ambiguous or missing from inputs)
+- **Breaking changes**: `Endpoint / Symbol`, what changed, and the required action.
+- **New features**: `Endpoint / Symbol` and a summary.
+- **Updates**: `Endpoint / Symbol` and a summary.
+- **Deprecations**: `Endpoint / Symbol`, a summary, and the timeline if the source states one.
+- **Documentation and diagram follow-ups**: pages or diagrams that need updates.
+- **Unverified items**: anything ambiguous or missing from the inputs, plus any tooling or input problems you hit.
 
 ## Gotchas
 
-- Do not assume that every diff is a public feature. Filter out internal refactoring or formatting-only noise, and remember that additive changes can still matter to consumers.
-- Never invent migration steps or pad empty diffs. Separate verified facts from unverified items.
-- Keep the main goal in mind: free up technical writer bandwidth by automating repeatable release verification before reaching out to subject matter experts (SMEs).
+- Not every diff is a public change. Filter out internal refactoring and formatting-only changes. Additive changes can still matter to consumers.
+- Unchanged context lines in a diff aren't changes. Don't report them.
+- Never invent migration steps. Separate verified facts from unverified items.
+- A skill can't update itself. Record problems under **Unverified items** so a person can improve the skill.

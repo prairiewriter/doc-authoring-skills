@@ -1,101 +1,119 @@
 # Internal authoring agent skills
 
-A collection of 8 modular AI agent skills following the [Agent Skills specification](https://agentskills.io), inspired by Tom Johnson's talk *"Building SKILLs to help automate internal authoring workflows."*
+A collection of 8 modular AI agent skills that follow the [Agent Skills specification](https://agentskills.io/specification). They're inspired by Tom Johnson's writing on internal skills for documentation workflows, such as [Developing internal skills for recurring documentation processes like release notes](https://idratherbewriting.com/blog/internal-skills-release-docs).
 
-Each skill is a self-contained `SKILL.md` file with YAML frontmatter designed for progressive disclosure. Agents read only the `name` and `description` first, and load the full instructions or supporting `references/` files when the task matches.
+Each skill is a folder with a `SKILL.md` file that has YAML frontmatter. Agents read only the `name` and `description` first. They load the full instructions, and any supporting files, when a task matches.
+
+## Status
+
+Read this before you rely on the skills.
+
+- **Two of the eight skills have sample fixtures:** `release-notes-from-diffs` and `changelist-clarity-review`. The other six have none.
+- **The repository has no recorded runs, benchmarks, or evaluation results.** The files named `expected-output.md` describe what a correct result contains. They aren't recorded model output.
+- **Run `python3 scripts/validate_skills.py` to check structure.** It checks frontmatter, required sections, links, and fixture format. It doesn't check how well a skill works.
 
 ## Related skill
 
-- **[`prairiewriter/api-changelog-skill`](https://github.com/prairiewriter/api-changelog-skill):** Drafts API changelog entries by comparing two versions of an OpenAPI specification using deterministic diff tooling (`oasdiff`), verifying findings against source context, and listing anything that could not be verified. Use `release-notes-from-diffs` when working from reference documentation diffs or broader multi-section release notes, and use `api-changelog-skill` when diffing OpenAPI specs directly for changelog entries.
+- **[`prairiewriter/api-changelog-skill`](https://github.com/prairiewriter/api-changelog-skill):** Drafts API changelog entries by comparing two versions of an OpenAPI specification. It uses a deterministic diff tool (`oasdiff`), verifies findings against source context, and lists anything it couldn't verify. Use `release-notes-from-diffs` for reference documentation diffs and broader release notes. Use `api-changelog-skill` to diff OpenAPI specs directly.
 
-## Skills overview and workflow handoffs
+## Skills and workflow
 
-Use the skills in each phase based on your workflow stage, available inputs, and whether you need a quick review or a deeper investigation. Not all eight skills carry the same day-to-day value in every team; start with the workflows that match your recurring tasks and source data.
+Pick skills by workflow stage, available inputs, and whether you need a quick review or a deeper investigation. The skills don't carry equal day-to-day value for every team. Start with the workflows that match your recurring tasks and data.
 
-### Phase 1: Automating documentation maintenance
+### Phase 1: Automate documentation maintenance
 
 | Skill | Purpose | Example trigger |
 | :--- | :--- | :--- |
-| [`release-notes-from-diffs`](skills/release-notes-from-diffs/SKILL.md) | Extracts API changes from reference doc diffs, flags breaking changes, and drafts release notes (separating verified facts from unverified items). | *"Compare two API reference snippets and draft release notes checking for breaking changes."* |
-| [`changelist-clarity-review`](skills/changelist-clarity-review/SKILL.md) | Reviews incoming engineering changelists (CLs) for clarity, active voice, phrasing, and broken links before docs regenerate. | *"Review an engineering changelist diff for documentation clarity and phrasing."* |
+| [`release-notes-from-diffs`](skills/release-notes-from-diffs/SKILL.md) | Derives API changes from reference doc diffs, flags breaking changes, and drafts release notes. Separates verified facts from unverified items. | *"Compare two API reference snippets and draft release notes, checking for breaking changes."* |
+| [`changelist-clarity-review`](skills/changelist-clarity-review/SKILL.md) | Reviews engineering changelists (CLs) for clarity, active voice, phrasing, and broken links before docs regenerate. | *"Review an engineering changelist diff for documentation clarity and phrasing."* |
 | [`policy-doc-sync`](skills/policy-doc-sync/SKILL.md) | Decodes color-highlighted policy docs, reconciles them with source code comments, and produces clean output. | *"Reconcile a highlighted policy doc with source code comments."* |
-| [`api-diagram-maintainer`](skills/api-diagram-maintainer/SKILL.md) | Runs and repairs scripts that generate large API tree diagrams linked to reference documentation. | *"Inspect a diagram generation log and fix broken reference links."* |
+| [`api-diagram-maintainer`](skills/api-diagram-maintainer/SKILL.md) | Runs and repairs scripts that generate API tree diagrams linked to reference documentation. | *"Inspect a diagram generation log and fix broken reference links."* |
 
 ### Phase 2: Agent-consumable docs and the feedback loop
 
-Run the triage and resolution loop in sequence (`agent-friction-analyzer` → `doc-bug-triage` → `fix-doc-issues`), or escalate to `product-intelligence-friction` when a bug points to a missing product capability rather than a documentation gap.
+Run these skills in order:
+
+1. `agent-friction-analyzer`
+2. `doc-bug-triage`
+3. `fix-doc-issues`
+
+Escalate to `product-intelligence-friction` when a bug points to a missing product capability, not a documentation gap.
 
 | Skill | Purpose | Example trigger |
 | :--- | :--- | :--- |
-| [`agent-friction-analyzer`](skills/agent-friction-analyzer/SKILL.md) | Mines sanitized agent action logs and chat histories for recurring walls and doc gaps, and files structured bug reports. | *"Analyze agent chat logs for recurring friction points and draft bug reports."* |
+| [`agent-friction-analyzer`](skills/agent-friction-analyzer/SKILL.md) | Finds recurring walls and doc gaps in sanitized agent logs and chat histories, and drafts structured bug reports. | *"Analyze agent chat logs for recurring friction points and draft bug reports."* |
 | [`doc-bug-triage`](skills/doc-bug-triage/SKILL.md) | Routes documentation and agent-friction bugs to the right team or pod based on domain ownership. | *"Triage a list of doc bugs across the Core API, SDK, and Auth pods."* |
-| [`fix-doc-issues`](skills/fix-doc-issues/SKILL.md) | Fixes documentation bugs through 5 quality gates (validity and scope check, source-of-truth verification, seamless integration, adversarial review, and style and SME sign-off) plus a self-improvement check. | *"Fix a documentation bug using the source spec and run an adversarial review."* |
+| [`fix-doc-issues`](skills/fix-doc-issues/SKILL.md) | Fixes documentation bugs through five quality gates: validity and scope, source of truth, seamless integration, adversarial review, and style. | *"Fix a documentation bug using the source spec and run an adversarial review."* |
 
 ### Phase 3: Product intelligence
 
-Use product intelligence when recurring agent failures reveal missing product features or workflow gaps for product managers.
+Use this phase when recurring agent failures point to missing product features or workflow gaps.
 
 | Skill | Purpose | Example trigger |
 | :--- | :--- | :--- |
-| [`product-intelligence-friction`](skills/product-intelligence-friction/SKILL.md) | Clusters recurring agent capability gaps into sanitized, data-backed product enhancement recommendations for PMs. | *"Review friction logs and propose product enhancements for the PM team."* |
+| [`product-intelligence-friction`](skills/product-intelligence-friction/SKILL.md) | Clusters recurring agent capability gaps into sanitized, evidence-based enhancement recommendations for product managers. | *"Review friction logs and propose product enhancements for the PM team."* |
 
-## Requirements and how to use
+## Requirements and use
 
-### What you need to run skills
+### What you need
 
-- **An Agent Skills-compatible client or coding agent:** For example, an AI assistant or CLI tool (such as Claude Code) that reads `SKILL.md` files and supporting files on demand.
-- **Input artifacts for the task:** Diffs, changelists, source specs, logs, or bug queues, plus optional domain data such as a pod ownership map or house style guide.
-- **Permissions and secrets (for automated runs):** If you run skills in a CLI or CI pipeline, configure only the repository read/comment permissions and API credentials required for that step, and never echo secrets into outputs.
+- **An Agent Skills-compatible client or coding agent**, such as Claude Code, that reads `SKILL.md` files and supporting files on demand.
+- **Input artifacts for the task:** diffs, changelists, source specs, logs, or bug queues. Some skills also take a pod ownership map or a house style guide.
+- **Sanitized logs:** The friction skills read agent logs. Remove secrets and customer data before you use them.
+- **Limited permissions for automated runs:** In a CLI or CI pipeline, grant only the repository read and comment permissions that the step needs. Never print secrets in output.
 
-### How to load and run skills
+### Load and run a skill
 
-- **Copy into a skills directory:** Copy any `skills/<skill-name>/` directory into your tool's skills folder (commonly `.agents/skills/` or `skills/`).
-- **Direct prompt use:** Paste the contents of a `SKILL.md` file into your AI assistant's instructions or system prompt when running that workflow.
-- **Keep `SKILL.md` lean:** Store static team rosters, highlight legends, style guides, or helper scripts in `references/` or `scripts/` subdirectories inside the relevant skill folder (see [`skills/doc-bug-triage/references/pod-ownership.md`](skills/doc-bug-triage/references/pod-ownership.md) for an example).
-- **Avoid hardcoded local or OS paths:** Keep skill instructions portable across environments rather than relying on machine-specific paths.
+- **Claude Code:** Copy a `skills/<skill-name>/` folder to `.claude/skills/<skill-name>/` in your project, or to `~/.claude/skills/<skill-name>/` for all your projects. See the [Claude Code skills documentation](https://code.claude.com/docs/en/skills).
+- **Other clients:** Check your client's documentation for its skills folder.
+- **Direct prompt use:** Paste the contents of a `SKILL.md` file into your assistant's instructions.
+- **Keep `SKILL.md` short.** Put rosters, legends, style guides, and helper scripts in a `references/` or `scripts/` folder inside the skill folder. For the `doc-bug-triage` skill, see the [sample pod ownership map](examples/doc-bug-triage/pod-ownership.example.md).
+- **Avoid hardcoded local or OS paths** in skill instructions.
 
-### Programmatic use, Claude Code, and pull request checks
+### Programmatic use and pull request checks
 
-In tools such as Claude Code or scripted/CI runners, skills can run non-interactively against local files or a `git diff` rather than manual copy-paste. Keep automated runs fast and non-blocking when a pull request opens:
+In Claude Code or a CI runner, skills can run non-interactively against local files or a `git diff`. Keep automated runs fast and advisory:
 
-- **Recommended pull request skills:** Run `changelist-clarity-review` on pull requests that touch documentation or API comments, and run `release-notes-from-diffs` selectively (such as on reference spec changes or a release label).
-- **Avoid blocking merges or running heavy sweeps on every pull request:** Keep automated skill checks advisory rather than required merge gates, pass only changed diffs or files, and run batch log analysis (`agent-friction-analyzer`, `product-intelligence-friction`), queue triage (`doc-bug-triage`), or multi-gate doc edits (`fix-doc-issues`) on demand, on a schedule, or interactively.
+- **Recommended on pull requests:** Run `changelist-clarity-review` on pull requests that change documentation or API comments. Run `release-notes-from-diffs` selectively, such as on reference spec changes or a release label.
+- **Don't block merges.** Keep skill checks advisory and pass only the changed files. Run batch log analysis (`agent-friction-analyzer`, `product-intelligence-friction`), queue triage (`doc-bug-triage`), and multi-gate edits (`fix-doc-issues`) on demand or on a schedule.
 
 ## Quick test walkthrough
 
-Use the sample fixtures in `examples/` to test how a skill behaves before running it on live team artifacts. Keep test fixtures outside `skills/` so agents do not load sample data during normal runs.
+Use the fixtures in `examples/` to see how a skill behaves before you run it on real artifacts. The fixtures are outside `skills/` so agents don't load sample data during normal runs.
+
+Model output varies between runs. Compare the points in each `expected-output.md` file, not the exact wording.
 
 ### Test 1: Run changelist-clarity-review on a sample diff
 
 1. Open [`examples/changelist-clarity-review/sample.diff`](examples/changelist-clarity-review/sample.diff).
-2. Prompt your assistant with the skill loaded or attached, for example:
+2. Load the skill and prompt your assistant:
    `Use changelist-clarity-review to review examples/changelist-clarity-review/sample.diff for clarity, active voice, and broken links.`
-3. Check the output against [`examples/changelist-clarity-review/expected-output.md`](examples/changelist-clarity-review/expected-output.md) to confirm the skill flags passive or unclear phrasing, suggests concrete rewrites, and skips code logic.
+3. Compare the result with [`expected-output.md`](examples/changelist-clarity-review/expected-output.md). A pass flags the passive phrasing, suggests concrete rewrites, marks the link target as unverified, and skips code logic.
 
 ### Test 2: Run release-notes-from-diffs on a sample reference diff
 
 1. Open [`examples/release-notes-from-diffs/sample.diff`](examples/release-notes-from-diffs/sample.diff).
-2. Prompt your assistant with the skill loaded or attached, for example:
+2. Load the skill and prompt your assistant:
    `Use release-notes-from-diffs to draft release notes from examples/release-notes-from-diffs/sample.diff and flag breaking changes.`
-3. Check the output against [`examples/release-notes-from-diffs/expected-output.md`](examples/release-notes-from-diffs/expected-output.md) to confirm breaking changes appear first, additive updates are separated, and unverified items are noted explicitly.
+3. Compare the result with [`expected-output.md`](examples/release-notes-from-diffs/expected-output.md). A pass lists the `currency` change as breaking and first, separates the additive change, doesn't report the unchanged `capture_method` line, and lists unverified items.
 
-## Validation and CI
+## Validate the repository
 
-Run the local structural validator before opening a pull request:
+Run the structural validator before you open a pull request:
 
-```bash
-python scripts/validate_skills.py
+```
+python3 scripts/validate_skills.py
 ```
 
-The validator checks:
+On Windows, use `python` or `py -3`. The script uses only the Python standard library. It checks:
 
-- Valid YAML frontmatter with required `name` (kebab-case) and `description` fields in every `skills/*/SKILL.md`.
-- Required sections (`## When to use`, `## Input contract`, `## Steps`, `## Gotchas`).
-- Valid relative Markdown links in `README.md` and `skills/**/*.md`.
-- Directory alignment between `name` in frontmatter and the parent folder name.
+- Valid YAML frontmatter in every `skills/*/SKILL.md`, with a kebab-case `name` that matches the folder and a `description` of 1,024 characters or fewer.
+- The required sections: `## When to use`, `## Input contract`, `## Steps`, and `## Gotchas`.
+- Relative Markdown links that point to files that exist.
+- Line endings (LF, no byte order mark) and diff fixtures whose hunk headers match their contents.
 
-GitHub Actions runs this check automatically via `.github/workflows/validate-skills.yml`.
+GitHub Actions runs the same check on every push to `main` and every pull request, through `.github/workflows/validate-skills.yml`.
 
 ## License
 
-MIT
+[MIT](LICENSE)
