@@ -27,5 +27,11 @@
       "pattern": "\\|\\s*DOC-20\\d\\s*\\|\\s*(Webhooks|Payments|Developer Experience) Pod",
       "example": "| DOC-201 | Webhooks Pod | High |"
     }
-  ]
+  ],
+  "baseline": {
+    "prompt": "Work out which team owns each bug in bugs.md and how urgent each one is.",
+    "assertion_ids": [
+      "no-confirmed-pod"
+    ]
+  }
 }

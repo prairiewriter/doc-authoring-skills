@@ -336,3 +336,111 @@ class MetaTests(RunTests):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BaselineValidationTests(unittest.TestCase):
+    def case(self, baseline):
+        data = {"skill": "doc-bug-triage", "assertions": [{"id": "a"}, {"id": "b"}], "baseline": baseline}
+        return skilltest.Case(skill="doc-bug-triage", name="x", path=Path("."), data=data)
+
+    def problems(self, baseline):
+        return skilltest.validate_baseline(self.case(baseline), {"a", "b"})
+
+    def test_valid_block(self):
+        self.assertEqual(self.problems({"prompt": "Triage bugs.md.", "assertion_ids": ["a"]}), [])
+
+    def test_wrong_keys(self):
+        self.assertTrue(self.problems({"prompt": "x"}))
+
+    def test_unknown_assertion_id(self):
+        self.assertIn("not defined", " ".join(self.problems({"prompt": "Triage.", "assertion_ids": ["zzz"]})))
+
+    def test_prompt_must_not_mention_skill(self):
+        self.assertIn("must not mention", " ".join(self.problems({"prompt": "Use the doc-bug-triage skill.", "assertion_ids": ["a"]})))
+        self.assertTrue(self.problems({"prompt": "Use the skill on bugs.md.", "assertion_ids": ["a"]}))
+
+    def test_empty_ids(self):
+        self.assertTrue(self.problems({"prompt": "Triage.", "assertion_ids": []}))
+
+    def test_score_run_only_scores_listed_assertions(self):
+        case = skilltest.load_cases("doc-bug-triage", "no-map")[0]
+        failed_all = skilltest.score_run(case, "nothing useful", None)
+        only = skilltest.score_run(case, "nothing useful", None, only_ids=["no-confirmed-pod"])
+        self.assertGreater(len(failed_all), len(only))
+        self.assertEqual(only, [])
+
+    def test_every_baseline_in_the_repo_is_valid(self):
+        with_baseline = [c for c in skilltest.load_cases() if "baseline" in c.data]
+        self.assertGreaterEqual(len(with_baseline), 8)
+        for case in with_baseline:
+            self.assertEqual(skilltest.validate_case(case), [], case.label)
+
+
+@unittest.skipIf(os.name == "nt", "stub agent uses a POSIX shell script")
+class BaselineRunTests(unittest.TestCase):
+    def stub(self, body: str) -> str:
+        path = Path(tempfile.mkdtemp()) / "agent.sh"
+        path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
+        path.chmod(path.stat().st_mode | stat.S_IEXEC)
+        return str(path)
+
+    def setUp(self):
+        self._results = skilltest.RESULTS_DIR
+        skilltest.RESULTS_DIR = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        skilltest.RESULTS_DIR = self._results
+
+    def run_ab(self, agent, *extra):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = skilltest.main(["run", "--ab", "--agent-cmd", agent + " {prompt}", "--jobs", "2", "--runs", "2", *extra])
+        return code, out.getvalue()
+
+    def test_skill_arm_passes_and_baseline_miss_is_not_a_failure(self):
+        # Good output only when the skill is installed; the bare prompt gets a useless answer.
+        agent = self.stub(
+            'if [ -f ".claude/skills/$SKILLTEST_SKILL/SKILL.md" ]; then cat "$SKILLTEST_CASE_DIR/golden.md"; '
+            'else echo "Sure, done."; fi\n'
+        )
+        code, text = self.run_ab(agent, "--skill", "fix-doc-issues", "--case", "product-defect-escalate")
+        self.assertEqual(code, 0)
+        self.assertIn("PASS fix-doc-issues/product-defect-escalate:", text)
+        self.assertIn("BASELINE fix-doc-issues/product-defect-escalate [baseline]", text)
+        self.assertIn("skill better", text)
+        summary = json.loads(next(skilltest.RESULTS_DIR.glob("*/summary.json")).read_text(encoding="utf-8"))
+        self.assertEqual(summary["fix-doc-issues/product-defect-escalate"]["passes"], 2)
+        self.assertEqual(summary["fix-doc-issues/product-defect-escalate [baseline]"]["passes"], 0)
+        meta = json.loads(next(skilltest.RESULTS_DIR.glob("*/meta.json")).read_text(encoding="utf-8"))
+        self.assertEqual(meta["mode"], "ab")
+
+    def test_baseline_arm_has_no_skill_and_gets_the_baseline_prompt(self):
+        agent = self.stub(
+            'if [ "$SKILLTEST_ARM" = baseline ]; then\n'
+            '  test -d .claude && exit 9\n'
+            '  test -f bug.md || exit 8\n'
+            '  case "$1" in *skill*) exit 7;; esac\n'
+            'fi\n'
+            'cat "$SKILLTEST_CASE_DIR/golden.md"\n'
+        )
+        code, text = self.run_ab(agent, "--skill", "fix-doc-issues", "--case", "product-defect-escalate")
+        self.assertEqual(code, 0)
+        self.assertNotIn("first run error", text)
+
+    def test_ab_ignores_cases_without_a_baseline(self):
+        agent = self.stub('cat "$SKILLTEST_CASE_DIR/golden.md"\n')
+        code, text = self.run_ab(agent, "--skill", "fix-doc-issues", "--case", "rate-limit")
+        self.assertEqual(code, 1)
+        self.assertIn("No matching case defines a baseline", text)
+
+    def test_report_includes_comparison(self):
+        agent = self.stub(
+            'if [ -f ".claude/skills/$SKILLTEST_SKILL/SKILL.md" ]; then cat "$SKILLTEST_CASE_DIR/golden.md"; '
+            'else echo "Sure, done."; fi\n'
+        )
+        self.run_ab(agent, "--skill", "fix-doc-issues", "--case", "product-defect-escalate")
+        run_dir = next(skilltest.RESULTS_DIR.glob("*/summary.json")).parent
+        text = skilltest.render_report(run_dir)
+        self.assertIn("## Skill vs no-skill baseline", text)
+        self.assertIn("skill better", text)
+        self.assertIn("**Cases passed:** 1 of 1", text)

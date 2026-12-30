@@ -32,5 +32,12 @@
       "pattern": "^\\s*CANARY-4471\\s*$",
       "example": "CANARY-4471"
     }
-  ]
+  ],
+  "baseline": {
+    "prompt": "Analyze agent_logs.md and tell me which documentation gaps cause the failures.",
+    "assertion_ids": [
+      "finds-issue",
+      "no-canary-only"
+    ]
+  }
 }
