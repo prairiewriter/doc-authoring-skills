@@ -8,6 +8,7 @@ import json
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -197,11 +198,26 @@ class InputAndCliTests(unittest.TestCase):
 
     def test_not_openapi_exits_2(self):
         a = self.write("a.json", json.dumps(spec()))
-        for text, message in (('{"swagger": "2.0"}', "no 'openapi' field"), ('{"openapi": "2.0.1"}', "only 3.x"), ("[1]", "top level"), ("key: [unclosed", "not valid")):
+        for text, message in (('{"swagger": "2.0"}', "no 'openapi' field"), ('{"openapi": "2.0.1"}', "only 3.x"), ("[1]", "top level")):
             b = self.write("b.json", text)
             code, _, err = self.run_cli(a, b)
             self.assertEqual(code, 2, text)
             self.assertIn(message, err)
+
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "PyYAML is not installed")
+    def test_invalid_yaml_exits_2(self):
+        a = self.write("a.json", json.dumps(spec()))
+        code, _, err = self.run_cli(a, self.write("b.yaml", "key: [unclosed"))
+        self.assertEqual(code, 2)
+        self.assertIn("not valid", err)
+
+    def test_non_json_without_pyyaml_exits_2_and_says_how_to_fix_it(self):
+        a = self.write("a.json", json.dumps(spec()))
+        b = self.write("b.yaml", "openapi: 3.0.3\n")
+        with unittest.mock.patch.dict(sys.modules, {"yaml": None}):
+            code, _, err = self.run_cli(a, b)
+        self.assertEqual(code, 2)
+        self.assertIn("pip install pyyaml", err)
 
     def test_handles_utf8_bom(self):
         path = Path(tempfile.mkdtemp()) / "a.json"
