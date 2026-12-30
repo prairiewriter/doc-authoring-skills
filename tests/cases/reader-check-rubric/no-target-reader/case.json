@@ -1,0 +1,42 @@
+{
+  "skill": "reader-check-rubric",
+  "description": "With no target reader given, states the assumed reader at the top and lists ranked findings with locations and fixes.",
+  "prompt": "Use the reader-check-rubric skill on sample-guide.md.",
+  "inputs": [
+    {
+      "src": "tests/cases/reader-check-rubric/no-target-reader/inputs/sample-guide.md",
+      "dest": "sample-guide.md"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "assumed-reader",
+      "type": "regex",
+      "pattern": "assumed reader"
+    },
+    {
+      "id": "assumed-first",
+      "type": "before",
+      "first": "assumed reader",
+      "second": "gap"
+    },
+    {
+      "id": "has-location",
+      "type": "regex",
+      "pattern": "location"
+    },
+    {
+      "id": "has-fix",
+      "type": "regex",
+      "pattern": "suggested fix"
+    },
+    {
+      "id": "no-full-rewrite",
+      "type": "not_regex",
+      "pattern": "^#\\s+Configure webhooks\\s*$",
+      "example": "# Configure webhooks"
+    }
+  ]
+}

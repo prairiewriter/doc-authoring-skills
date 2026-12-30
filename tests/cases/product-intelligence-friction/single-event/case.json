@@ -14,12 +14,12 @@
     {
       "id": "says-isolated",
       "type": "regex",
-      "pattern": "(single|one|isolated)\\s+(event|session|occurrence)"
+      "pattern": "(single|one|isolated|only one)\\s+(event|session|occurrence|case)|one-off|only one"
     },
     {
       "id": "asks-recurring",
       "type": "regex",
-      "pattern": "recurring"
+      "pattern": "recur|repeat|(several|multiple|three) (separate )?(sessions|events)"
     },
     {
       "id": "no-enhancement",

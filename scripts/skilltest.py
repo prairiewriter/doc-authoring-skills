@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Test agent skills against fixtures using deterministic assertions.
 
-Two commands:
+Three commands:
 
   check   Fast, offline, no model. Validates every test case and proves that the
           assertions can tell good output from bad output. For each case it
@@ -12,6 +12,12 @@ Two commands:
   run     Live. Runs each case through an agent several times and scores the output
           with the same assertions. Needs an agent command (see --agent-cmd). Costs
           model usage and results vary between runs, so run it on demand.
+
+          If the account hits a usage limit, the run stops, marks the unfinished cases
+          INCOMPLETE (not FAIL), and exits with code 2.
+
+  report  Turns the saved results of a live run into a Markdown table (RESULTS.md),
+          so the outcome, including every failure, can be committed and reviewed.
 
 Case layout (tests/cases/<skill>/<case-id>/):
   case.json   the case definition (see below)
@@ -47,6 +53,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -298,6 +305,10 @@ def split_command(command: str, windows: bool | None = None) -> list[str]:
     return [t[1:-1] if len(t) >= 2 and t[0] == t[-1] and t[0] in "\"'" else t for t in tokens]
 
 
+USAGE_LIMIT_RE = re.compile(r"hit your .{0,30}limit|usage limit|limit .{0,20}resets", re.IGNORECASE)
+LIMIT_ID = "<usage limit>"
+
+
 def run_agent(case: Case, agent_cmd: str, timeout: int, run_index: int) -> tuple[str, str | None]:
     """Run the agent once. Returns (output, error). error is None on success."""
     template = split_command(agent_cmd)
@@ -353,6 +364,7 @@ def command_run(args: argparse.Namespace) -> int:
         if problems:
             print(f"ERROR {case.label}: {'; '.join(problems)}")
             return 1
+    started = time.strftime("%Y-%m-%dT%H:%M:%S")
     out_root = RESULTS_DIR / time.strftime("%Y%m%d-%H%M%S")
     jobs = []
     for case in cases:
@@ -361,12 +373,22 @@ def command_run(args: argparse.Namespace) -> int:
             jobs.append((case, index))
     print(f"Running {len(jobs)} agent runs across {len(cases)} cases with {args.jobs} parallel jobs...")
 
+    limit_hit = threading.Event()
+    limit_text: list[str] = []
+
     def work(job: tuple[Case, int]):
         case, index = job
+        if limit_hit.is_set():  # don't burn more runs once the account limit is reached
+            return case, index, "", "not run: usage limit reached earlier in this run", [LIMIT_ID]
         try:
             output, error = run_agent(case, args.agent_cmd, args.timeout, index)
         except Exception as exc:  # one broken run must not abort the whole suite
             output, error = "", f"harness error: {type(exc).__name__}: {exc}"
+        if error and USAGE_LIMIT_RE.search(f"{output} {error}"):
+            if not limit_hit.is_set():
+                limit_text.append(" ".join((output or error).split())[:160])
+            limit_hit.set()
+            return case, index, output, error, [LIMIT_ID]
         return case, index, output, error, score_run(case, output, error)
 
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
@@ -374,6 +396,7 @@ def command_run(args: argparse.Namespace) -> int:
 
     summary: dict[str, dict] = {}
     failed_cases = 0
+    incomplete_cases: list[Case] = []
     for case in cases:
         mine = [r for r in results if r[0] is case]
         passes = sum(1 for r in mine if not r[4])
@@ -383,29 +406,127 @@ def command_run(args: argparse.Namespace) -> int:
         failures: dict[str, int] = {}
         run_errors: list[str] = []
         for _, index, output, error, failed in mine:
-            (case_dir / f"run{index}.md").write_text(output or f"[{error}]", encoding="utf-8")
+            (case_dir / f"run{index}.md").write_text(output or f"[{error}]", encoding="utf-8", newline="\n")
             if error:
                 run_errors.append(" ".join((output or error).split())[:160])
             for ident in failed:
                 failures[ident] = failures.get(ident, 0) + 1
+        limited = failures.pop(LIMIT_ID, 0)
         ok = passes >= needed
-        failed_cases += 0 if ok else 1
+        incomplete = limited > 0 and not ok
+        if incomplete:
+            incomplete_cases.append(case)
+        elif not ok:
+            failed_cases += 1
         summary[case.label] = {
             "passes": passes,
             "runs": len(mine),
             "needed": needed,
             "failed_assertions": failures,
             "run_errors": run_errors,
+            "limited": limited,
         }
         detail = "" if not failures else "  failed: " + ", ".join(f"{k} x{v}" for k, v in sorted(failures.items()))
-        print(f"{'PASS' if ok else 'FAIL'} {case.label}: {passes}/{len(mine)} runs passed (need {needed}){detail}")
-        if run_errors:
+        status = "INCOMPLETE" if incomplete else ("PASS" if ok else "FAIL")
+        note = f"  ({limited} not run: usage limit)" if limited else ""
+        print(f"{status} {case.label}: {passes}/{len(mine)} runs passed (need {needed}){detail}{note}")
+        if run_errors and not limited:
             print(f"     first run error: {run_errors[0]}")
     out_root.mkdir(parents=True, exist_ok=True)
     (out_root / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    meta = {
+        "started": started,
+        "agent_cmd": args.agent_cmd,
+        "runs_override": args.runs,
+        "git_commit": git_commit(),
+    }
+    (out_root / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print(f"Outputs and summary saved in {out_root}")
-    print(f"{len(cases) - failed_cases}/{len(cases)} cases passed.")
+    print(f"{len(cases) - failed_cases - len(incomplete_cases)}/{len(cases)} cases passed.")
+    if incomplete_cases:
+        print(f"Stopped early: {limit_text[0] if limit_text else 'usage limit reached'}")
+        print(f"{len(incomplete_cases)} case(s) didn't finish. This is not a test failure. Run them again after the limit resets:")
+        for skill in sorted({c.skill for c in incomplete_cases}):
+            print(f"  python scripts/skilltest.py run --skill {skill}")
+        return 2
     return 1 if failed_cases else 0
+
+
+def git_commit() -> str | None:
+    """Return the short commit hash of the repository, or None if it can't be read."""
+    try:
+        done = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=ROOT, capture_output=True, text=True, timeout=10, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0:
+        return None
+    return done.stdout.strip() or None
+
+
+# ---------------------------------------------------------------- report
+
+
+def latest_results_dir(results_dir: Path | None = None) -> Path | None:
+    base = results_dir or RESULTS_DIR
+    if not base.is_dir():
+        return None
+    runs = sorted(p for p in base.iterdir() if (p / "summary.json").is_file())
+    return runs[-1] if runs else None
+
+
+def render_report(run_dir: Path) -> str:
+    """Build the Markdown report for one saved live run. Failures are never hidden."""
+    summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    meta_path = run_dir / "meta.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.is_file() else {}
+    passed = sum(1 for r in summary.values() if r["passes"] >= r["needed"])
+    incomplete = sum(1 for r in summary.values() if r.get("limited") and r["passes"] < r["needed"])
+    lines = [
+        "# Live test results",
+        "",
+        "These results come from one live run of `scripts/skilltest.py run`. They are coarse "
+        "checks: a pass means the output didn't make the mistakes the assertions look for, "
+        "not that the output is good. See the limits in the README.",
+        "",
+        f"- **Run folder:** `{run_dir.name}`",
+        f"- **Started:** {meta.get('started', 'not recorded')}",
+        f"- **Repository commit:** {meta.get('git_commit') or 'not recorded'}",
+        f"- **Agent command:** `{meta.get('agent_cmd', 'not recorded')}`",
+        f"- **Cases passed:** {passed} of {len(summary)}" + (f" ({incomplete} not finished because of the usage limit)" if incomplete else ""),
+        "",
+        "| Case | Runs passed | Needed | Result | Failed assertions |",
+        "| :--- | ---: | ---: | :--- | :--- |",
+    ]
+    errors: list[str] = []
+    for label in sorted(summary):
+        row = summary[label]
+        ok = row["passes"] >= row["needed"]
+        unfinished = bool(row.get("limited")) and not ok
+        failed = ", ".join(f"`{k}` x{v}" for k, v in sorted(row["failed_assertions"].items())) or "None"
+        lines.append(f"| `{label}` | {row['passes']} of {row['runs']} | {row['needed']} | {'Incomplete' if unfinished else ('Pass' if ok else 'Fail')} | {failed} |")
+        if row.get("run_errors") and not row.get("limited"):
+            errors.append(f"- `{label}`: {row['run_errors'][0]}")
+    if errors:
+        lines += ["", "## Run errors", "", *errors]
+    lines.append("")
+    return "\n".join(lines)
+
+
+def command_report(args: argparse.Namespace) -> int:
+    run_dir = Path(args.dir) if args.dir else latest_results_dir()
+    if run_dir is None or not (run_dir / "summary.json").is_file():
+        print("No saved live run found. Run `python scripts/skilltest.py run` first, or pass --dir.")
+        return 1
+    text = render_report(run_dir)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8", newline="\n")
+        print(f"Wrote {args.out} from {run_dir}")
+    else:
+        print(text)
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -415,6 +536,9 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name)
         p.add_argument("--skill", help="only cases for this skill")
         p.add_argument("--case", help="only the case with this id")
+    report = sub.add_parser("report")
+    report.add_argument("--dir", help="results folder to report on (default: the latest in tests/results)")
+    report.add_argument("--out", help="write the report to this file (default: print it)")
     run = sub.choices["run"]
     run.add_argument("--runs", type=int, help="override runs per case")
     run.add_argument("--jobs", type=int, default=4, help="parallel agent runs (default 4)")
@@ -425,6 +549,8 @@ def main(argv: list[str] | None = None) -> int:
         help="agent command; '{prompt}' becomes one argument (default: $SKILLTEST_AGENT_CMD or Claude Code)",
     )
     args = parser.parse_args(argv)
+    if args.command == "report":
+        return command_report(args)
     return command_check(args) if args.command == "check" else command_run(args)
 
 

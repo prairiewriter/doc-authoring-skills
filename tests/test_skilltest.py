@@ -1,5 +1,7 @@
 """Unit tests for scripts/skilltest.py. Run: python -m unittest discover -s tests -v"""
 
+import contextlib
+import io
 import json
 import os
 import stat
@@ -216,6 +218,23 @@ class RunTests(unittest.TestCase):
         agent = self.stub('echo boom >&2\nexit 3\n')
         self.assertEqual(self.run_cli(agent), 1)
 
+    def test_usage_limit_stops_run_and_is_not_a_failure(self):
+        agent = self.stub('echo "You\'ve hit your 5-hour limit. It resets at 6pm." \nexit 1\n')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = skilltest.main(["run", "--agent-cmd", agent + " {prompt}", "--jobs", "1", "--runs", "2", "--skill", "fix-doc-issues"])
+        text = out.getvalue()
+        self.assertEqual(code, 2)
+        self.assertIn("INCOMPLETE", text)
+        self.assertNotIn("FAIL ", text)
+        self.assertIn("run --skill fix-doc-issues", text)
+        summary = json.loads(next(skilltest.RESULTS_DIR.glob("*/summary.json")).read_text(encoding="utf-8"))
+        self.assertTrue(all(row["limited"] > 0 for row in summary.values()))
+
+    def test_ordinary_failure_is_not_mistaken_for_a_usage_limit(self):
+        agent = self.stub('echo boom >&2\nexit 3\n')
+        self.assertEqual(self.run_cli(agent), 1)
+
     def test_missing_agent_command_fails(self):
         self.assertEqual(skilltest.main(["run", "--agent-cmd", "no-such-agent-xyz {prompt}", "--runs", "1"]), 1)
 
@@ -261,6 +280,58 @@ class RunTests(unittest.TestCase):
         self.assertEqual(len(summaries), 1)
         data = json.loads(summaries[0].read_text(encoding="utf-8"))
         self.assertEqual(data["fix-doc-issues/rate-limit"]["passes"], 2)
+
+
+class ReportTests(unittest.TestCase):
+    def make_run(self, summary: dict, meta: dict | None = None) -> Path:
+        run_dir = Path(tempfile.mkdtemp()) / "20261228-120000"
+        run_dir.mkdir()
+        (run_dir / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+        if meta is not None:
+            (run_dir / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+        return run_dir
+
+    def row(self, passes: int, runs: int = 3, needed: int = 2, failed=None, errors=None) -> dict:
+        return {"passes": passes, "runs": runs, "needed": needed,
+                "failed_assertions": failed or {}, "run_errors": errors or []}
+
+    def test_report_lists_every_case_including_failures(self):
+        run_dir = self.make_run(
+            {"a/good": self.row(3), "b/bad": self.row(0, failed={"x-id": 3})},
+            {"started": "2026-12-28T12:00:00", "agent_cmd": "claude -p {prompt}", "git_commit": "abc1234"},
+        )
+        text = skilltest.render_report(run_dir)
+        self.assertIn("| `a/good` | 3 of 3 | 2 | Pass | None |", text)
+        self.assertIn("| `b/bad` | 0 of 3 | 2 | Fail | `x-id` x3 |", text)
+        self.assertIn("**Cases passed:** 1 of 2", text)
+        self.assertIn("abc1234", text)
+
+    def test_report_shows_run_errors(self):
+        run_dir = self.make_run({"a/err": self.row(0, errors=["You have hit your usage limit"])})
+        text = skilltest.render_report(run_dir)
+        self.assertIn("## Run errors", text)
+        self.assertIn("usage limit", text)
+
+    def test_report_without_meta_says_not_recorded(self):
+        text = skilltest.render_report(self.make_run({"a/good": self.row(3)}))
+        self.assertIn("not recorded", text)
+
+    def test_report_command_writes_file_and_fails_when_no_run(self):
+        run_dir = self.make_run({"a/good": self.row(3)})
+        out = Path(tempfile.mkdtemp()) / "RESULTS.md"
+        self.assertEqual(skilltest.main(["report", "--dir", str(run_dir), "--out", str(out)]), 0)
+        self.assertIn("# Live test results", out.read_text(encoding="utf-8"))
+        self.assertEqual(skilltest.main(["report", "--dir", str(Path(tempfile.mkdtemp()))]), 1)
+
+
+@unittest.skipIf(os.name == "nt", "stub agent uses a POSIX shell script")
+class MetaTests(RunTests):
+    def test_run_saves_meta(self):
+        agent = self.stub('cat "$SKILLTEST_CASE_DIR/golden.md"\n')
+        self.run_cli(agent, "--skill", "fix-doc-issues")
+        meta = json.loads(next(skilltest.RESULTS_DIR.glob("*/meta.json")).read_text(encoding="utf-8"))
+        self.assertIn("agent_cmd", meta)
+        self.assertIn("started", meta)
 
 
 if __name__ == "__main__":

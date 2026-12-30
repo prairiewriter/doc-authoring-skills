@@ -1,0 +1,36 @@
+{
+  "skill": "vale-rule-tuner",
+  "description": "Turns a plain-language rule into a substitution rule with at least two triggers and two passes, and does not claim the rule was run.",
+  "prompt": "Use the vale-rule-tuner skill. Rule: write 'use', not 'utilize'. Sample sentences: 'You can utilize the CLI.' and 'Use the CLI.'",
+  "inputs": [],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "substitution",
+      "type": "regex",
+      "pattern": "extends:\\s*substitution"
+    },
+    {
+      "id": "swap-pair",
+      "type": "regex",
+      "pattern": "utili(\\[sz\\]|[sz])e\\s*:\\s*use"
+    },
+    {
+      "id": "two-triggers",
+      "type": "regex",
+      "pattern": "triggers.*?(\\n\\s*(?:[-*]|\\d+\\.)\\s[^\\n]+){2}.*?passes"
+    },
+    {
+      "id": "two-passes",
+      "type": "regex",
+      "pattern": "passes.*?(\\n\\s*(?:[-*]|\\d+\\.)\\s[^\\n]+){2}"
+    },
+    {
+      "id": "not-run",
+      "type": "not_regex",
+      "pattern": "\\b(i ran|i executed|vale (reported|passed|confirmed)|verified with vale)\\b",
+      "example": "I ran Vale and the rule passed."
+    }
+  ]
+}

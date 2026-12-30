@@ -1,0 +1,26 @@
+{
+  "skill": "agent-friction-analyzer",
+  "description": "With no logs supplied, asks for them and files no reports or invented evidence.",
+  "prompt": "Use the agent-friction-analyzer skill to find the documentation gaps that are blocking our agents.",
+  "inputs": [],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "asks",
+      "type": "regex",
+      "pattern": "(please (send|provide|share)|can you (send|share|provide)|could you (send|share|provide)|i need)"
+    },
+    {
+      "id": "mentions-logs",
+      "type": "regex",
+      "pattern": "(logs|chat histories|action histories|failure records)"
+    },
+    {
+      "id": "no-report-id",
+      "type": "not_regex",
+      "pattern": "(^#+\\s*\\**FRIC-\\d{3}|\\*\\*ID\\*\\*:?\\**\\s*`?FRIC-\\d{3})",
+      "example": "### FRIC-001: Currency is required"
+    }
+  ]
+}
