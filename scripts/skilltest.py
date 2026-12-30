@@ -16,6 +16,10 @@ Three commands:
           If the account hits a usage limit, the run stops, marks the unfinished cases
           INCOMPLETE (not FAIL), and exits with code 2.
 
+          Add --ab to run each case twice: once with the skill, and once as a plain
+          prompt with no skill (the case's `baseline` block). Both arms are scored on
+          the same assertions, so the result shows whether the skill adds anything.
+
   report  Turns the saved results of a live run into a Markdown table (RESULTS.md),
           so the outcome, including every failure, can be committed and reviewed.
 
@@ -63,7 +67,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CASES_DIR = ROOT / "tests" / "cases"
 RESULTS_DIR = ROOT / "tests" / "results"
 DEFAULT_AGENT_CMD = "claude -p {prompt} --allowedTools Read,Grep,Glob --max-turns 10"
-CASE_KEYS = {"skill", "description", "prompt", "inputs", "runs", "min_passes", "assertions"}
+CASE_KEYS = {"skill", "description", "prompt", "inputs", "runs", "min_passes", "assertions", "baseline"}
+BASELINE_SUFFIX = " [baseline]"
 REQUIRED_KEYS = {"skill", "description", "prompt", "inputs", "assertions"}
 ASSERTION_FIELDS = {
     "contains": {"text"},
@@ -233,8 +238,31 @@ def validate_case(case: Case, root: Path = ROOT) -> list[str]:
                 continue
         if kind == "not_regex" and re.search(assertion["pattern"], assertion["example"], _flags(assertion)) is None:
             problems.append(f"{ident}: 'example' does not match 'pattern'")
+    problems += validate_baseline(case, seen)
     if not (case.path / "golden.md").is_file():
         problems.append("golden.md is missing")
+    return problems
+
+
+def validate_baseline(case: Case, known_ids: set[str]) -> list[str]:
+    """Check the optional `baseline` block: a no-skill prompt and the assertions that apply to it."""
+    block = case.data.get("baseline")
+    if block is None:
+        return []
+    if not isinstance(block, dict) or set(block) != {"prompt", "assertion_ids"}:
+        return ["baseline needs exactly 'prompt' and 'assertion_ids'"]
+    problems: list[str] = []
+    prompt, ids = block["prompt"], block["assertion_ids"]
+    if not isinstance(prompt, str) or not prompt.strip():
+        problems.append("baseline prompt must be a non-empty string")
+    elif case.skill in prompt or "skill" in prompt.lower():
+        problems.append("baseline prompt must not mention the skill")
+    if not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids):
+        problems.append("baseline assertion_ids must be a non-empty list of strings")
+    else:
+        unknown = [i for i in ids if i not in known_ids]
+        if unknown:
+            problems.append(f"baseline assertion_ids not defined in assertions: {unknown}")
     return problems
 
 
@@ -283,9 +311,10 @@ def command_check(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------- run
 
 
-def build_workspace(case: Case, workspace: Path, root: Path = ROOT) -> None:
-    skill_target = workspace / ".claude" / "skills" / case.skill
-    shutil.copytree(root / "skills" / case.skill, skill_target)
+def build_workspace(case: Case, workspace: Path, root: Path = ROOT, with_skill: bool = True) -> None:
+    if with_skill:
+        skill_target = workspace / ".claude" / "skills" / case.skill
+        shutil.copytree(root / "skills" / case.skill, skill_target)
     for item in case.data["inputs"]:
         destination = workspace / item["dest"]
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -309,10 +338,14 @@ USAGE_LIMIT_RE = re.compile(r"hit your .{0,30}limit|usage limit|limit .{0,20}res
 LIMIT_ID = "<usage limit>"
 
 
-def run_agent(case: Case, agent_cmd: str, timeout: int, run_index: int) -> tuple[str, str | None]:
-    """Run the agent once. Returns (output, error). error is None on success."""
+def run_agent(case: Case, agent_cmd: str, timeout: int, run_index: int, arm: str = "skill") -> tuple[str, str | None]:
+    """Run the agent once. Returns (output, error). error is None on success.
+
+    arm "baseline" sends the case's no-skill prompt and leaves the skill out of the workspace.
+    """
+    prompt = case.data["baseline"]["prompt"] if arm == "baseline" else case.data["prompt"]
     template = split_command(agent_cmd)
-    argv = [case.data["prompt"] if token == "{prompt}" else token for token in template]
+    argv = [prompt if token == "{prompt}" else token for token in template]
     if shutil.which(argv[0]) is None:
         return "", f"agent command not found: {argv[0]}"
     env = dict(
@@ -321,10 +354,11 @@ def run_agent(case: Case, agent_cmd: str, timeout: int, run_index: int) -> tuple
         SKILLTEST_CASE=case.name,
         SKILLTEST_CASE_DIR=str(case.path),
         SKILLTEST_RUN=str(run_index),
+        SKILLTEST_ARM=arm,
     )
     with tempfile.TemporaryDirectory(prefix="skilltest-") as tmp:
         workspace = Path(tmp)
-        build_workspace(case, workspace)
+        build_workspace(case, workspace, with_skill=(arm == "skill"))
         try:
             done = subprocess.run(
                 argv,
@@ -347,11 +381,17 @@ def run_agent(case: Case, agent_cmd: str, timeout: int, run_index: int) -> tuple
     return stdout, None
 
 
-def score_run(case: Case, output: str, error: str | None) -> list[str]:
-    """Return the ids of failed assertions (a single marker if the run errored)."""
+def score_run(case: Case, output: str, error: str | None, only_ids: list[str] | None = None) -> list[str]:
+    """Return the ids of failed assertions (a single marker if the run errored).
+
+    only_ids limits scoring to those assertions, which is how the baseline arm is scored.
+    """
     if error:
         return ["<run error>"]
-    return [a["id"] for a in case.data["assertions"] if not evaluate(a, output)]
+    assertions = case.data["assertions"]
+    if only_ids is not None:
+        assertions = [a for a in assertions if a["id"] in only_ids]
+    return [a["id"] for a in assertions if not evaluate(a, output)]
 
 
 def command_run(args: argparse.Namespace) -> int:
@@ -364,32 +404,45 @@ def command_run(args: argparse.Namespace) -> int:
         if problems:
             print(f"ERROR {case.label}: {'; '.join(problems)}")
             return 1
+    ab = bool(getattr(args, "ab", False))
+    if ab:
+        without = [c for c in cases if "baseline" not in c.data]
+        cases = [c for c in cases if "baseline" in c.data]
+        if not cases:
+            print("No matching case defines a baseline.")
+            return 1
+        if without:
+            print(f"Skipping {len(without)} case(s) that have no baseline block.")
+    arms = ("skill", "baseline") if ab else ("skill",)
     started = time.strftime("%Y-%m-%dT%H:%M:%S")
     out_root = RESULTS_DIR / time.strftime("%Y%m%d-%H%M%S")
     jobs = []
     for case in cases:
         runs = args.runs or case.data.get("runs", 3)
-        for index in range(1, runs + 1):
-            jobs.append((case, index))
-    print(f"Running {len(jobs)} agent runs across {len(cases)} cases with {args.jobs} parallel jobs...")
+        for arm in arms:
+            for index in range(1, runs + 1):
+                jobs.append((case, index, arm))
+    mode = " (skill and no-skill baseline)" if ab else ""
+    print(f"Running {len(jobs)} agent runs across {len(cases)} cases{mode} with {args.jobs} parallel jobs...")
 
     limit_hit = threading.Event()
     limit_text: list[str] = []
 
-    def work(job: tuple[Case, int]):
-        case, index = job
+    def work(job: tuple[Case, int, str]):
+        case, index, arm = job
+        only_ids = case.data["baseline"]["assertion_ids"] if ab else None
         if limit_hit.is_set():  # don't burn more runs once the account limit is reached
-            return case, index, "", "not run: usage limit reached earlier in this run", [LIMIT_ID]
+            return case, index, arm, "", "not run: usage limit reached earlier in this run", [LIMIT_ID]
         try:
-            output, error = run_agent(case, args.agent_cmd, args.timeout, index)
+            output, error = run_agent(case, args.agent_cmd, args.timeout, index, arm)
         except Exception as exc:  # one broken run must not abort the whole suite
             output, error = "", f"harness error: {type(exc).__name__}: {exc}"
         if error and USAGE_LIMIT_RE.search(f"{output} {error}"):
             if not limit_hit.is_set():
                 limit_text.append(" ".join((output or error).split())[:160])
             limit_hit.set()
-            return case, index, output, error, [LIMIT_ID]
-        return case, index, output, error, score_run(case, output, error)
+            return case, index, arm, output, error, [LIMIT_ID]
+        return case, index, arm, output, error, score_run(case, output, error, only_ids)
 
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         results = list(pool.map(work, jobs))
@@ -398,40 +451,50 @@ def command_run(args: argparse.Namespace) -> int:
     failed_cases = 0
     incomplete_cases: list[Case] = []
     for case in cases:
-        mine = [r for r in results if r[0] is case]
-        passes = sum(1 for r in mine if not r[4])
-        needed = min(case.data.get("min_passes", 2), len(mine))
-        case_dir = out_root / case.skill / case.name
-        case_dir.mkdir(parents=True, exist_ok=True)
-        failures: dict[str, int] = {}
-        run_errors: list[str] = []
-        for _, index, output, error, failed in mine:
-            (case_dir / f"run{index}.md").write_text(output or f"[{error}]", encoding="utf-8", newline="\n")
-            if error:
-                run_errors.append(" ".join((output or error).split())[:160])
-            for ident in failed:
-                failures[ident] = failures.get(ident, 0) + 1
-        limited = failures.pop(LIMIT_ID, 0)
-        ok = passes >= needed
-        incomplete = limited > 0 and not ok
-        if incomplete:
-            incomplete_cases.append(case)
-        elif not ok:
-            failed_cases += 1
-        summary[case.label] = {
-            "passes": passes,
-            "runs": len(mine),
-            "needed": needed,
-            "failed_assertions": failures,
-            "run_errors": run_errors,
-            "limited": limited,
-        }
-        detail = "" if not failures else "  failed: " + ", ".join(f"{k} x{v}" for k, v in sorted(failures.items()))
-        status = "INCOMPLETE" if incomplete else ("PASS" if ok else "FAIL")
-        note = f"  ({limited} not run: usage limit)" if limited else ""
-        print(f"{status} {case.label}: {passes}/{len(mine)} runs passed (need {needed}){detail}{note}")
-        if run_errors and not limited:
-            print(f"     first run error: {run_errors[0]}")
+        for arm in arms:
+            mine = [r for r in results if r[0] is case and r[2] == arm]
+            passes = sum(1 for r in mine if not r[5])
+            needed = min(case.data.get("min_passes", 2), len(mine))
+            label = case.label if arm == "skill" else case.label + BASELINE_SUFFIX
+            case_dir = out_root / case.skill / (case.name if arm == "skill" else case.name + ".baseline")
+            case_dir.mkdir(parents=True, exist_ok=True)
+            failures: dict[str, int] = {}
+            run_errors: list[str] = []
+            for _, index, _, output, error, failed in mine:
+                (case_dir / f"run{index}.md").write_text(output or f"[{error}]", encoding="utf-8", newline="\n")
+                if error:
+                    run_errors.append(" ".join((output or error).split())[:160])
+                for ident in failed:
+                    failures[ident] = failures.get(ident, 0) + 1
+            limited = failures.pop(LIMIT_ID, 0)
+            ok = passes >= needed
+            incomplete = limited > 0 and not ok
+            if arm == "skill":
+                if incomplete:
+                    incomplete_cases.append(case)
+                elif not ok:
+                    failed_cases += 1
+            summary[label] = {
+                "passes": passes,
+                "runs": len(mine),
+                "needed": needed,
+                "failed_assertions": failures,
+                "run_errors": run_errors,
+                "limited": limited,
+            }
+            detail = "" if not failures else "  failed: " + ", ".join(f"{k} x{v}" for k, v in sorted(failures.items()))
+            if arm == "baseline":
+                status = "BASELINE"  # information only; a baseline miss is not a test failure
+            else:
+                status = "INCOMPLETE" if incomplete else ("PASS" if ok else "FAIL")
+            note = f"  ({limited} not run: usage limit)" if limited else ""
+            print(f"{status} {label}: {passes}/{len(mine)} runs passed (need {needed}){detail}{note}")
+            if run_errors and not limited:
+                print(f"     first run error: {run_errors[0]}")
+    if ab:
+        print("\nSkill vs no-skill baseline (same assertions):")
+        for case in cases:
+            print("  " + compare_line(case.label, summary[case.label], summary[case.label + BASELINE_SUFFIX]))
     out_root.mkdir(parents=True, exist_ok=True)
     (out_root / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     meta = {
@@ -439,6 +502,7 @@ def command_run(args: argparse.Namespace) -> int:
         "agent_cmd": args.agent_cmd,
         "runs_override": args.runs,
         "git_commit": git_commit(),
+        "mode": "ab" if ab else "skill",
     }
     (out_root / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print(f"Outputs and summary saved in {out_root}")
@@ -450,6 +514,19 @@ def command_run(args: argparse.Namespace) -> int:
             print(f"  python scripts/skilltest.py run --skill {skill}")
         return 2
     return 1 if failed_cases else 0
+
+
+def compare_line(label: str, skill: dict, baseline: dict) -> str:
+    """One line comparing the skill arm with the no-skill baseline arm of a case."""
+    if skill.get("limited") or baseline.get("limited"):
+        verdict = "incomplete (usage limit)"
+    elif skill["passes"] > baseline["passes"]:
+        verdict = "skill better"
+    elif skill["passes"] < baseline["passes"]:
+        verdict = "baseline better"
+    else:
+        verdict = "no difference"
+    return f"{label}: skill {skill['passes']}/{skill['runs']}, baseline {baseline['passes']}/{baseline['runs']} -> {verdict}"
 
 
 def git_commit() -> str | None:
@@ -482,8 +559,9 @@ def render_report(run_dir: Path) -> str:
     summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
     meta_path = run_dir / "meta.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.is_file() else {}
-    passed = sum(1 for r in summary.values() if r["passes"] >= r["needed"])
-    incomplete = sum(1 for r in summary.values() if r.get("limited") and r["passes"] < r["needed"])
+    skill_rows = {k: v for k, v in summary.items() if not k.endswith(BASELINE_SUFFIX)}
+    passed = sum(1 for r in skill_rows.values() if r["passes"] >= r["needed"])
+    incomplete = sum(1 for r in skill_rows.values() if r.get("limited") and r["passes"] < r["needed"])
     lines = [
         "# Live test results",
         "",
@@ -495,7 +573,7 @@ def render_report(run_dir: Path) -> str:
         f"- **Started:** {meta.get('started', 'not recorded')}",
         f"- **Repository commit:** {meta.get('git_commit') or 'not recorded'}",
         f"- **Agent command:** `{meta.get('agent_cmd', 'not recorded')}`",
-        f"- **Cases passed:** {passed} of {len(summary)}" + (f" ({incomplete} not finished because of the usage limit)" if incomplete else ""),
+        f"- **Cases passed:** {passed} of {len(skill_rows)}" + (f" ({incomplete} not finished because of the usage limit)" if incomplete else ""),
         "",
         "| Case | Runs passed | Needed | Result | Failed assertions |",
         "| :--- | ---: | ---: | :--- | :--- |",
@@ -506,9 +584,16 @@ def render_report(run_dir: Path) -> str:
         ok = row["passes"] >= row["needed"]
         unfinished = bool(row.get("limited")) and not ok
         failed = ", ".join(f"`{k}` x{v}" for k, v in sorted(row["failed_assertions"].items())) or "None"
-        lines.append(f"| `{label}` | {row['passes']} of {row['runs']} | {row['needed']} | {'Incomplete' if unfinished else ('Pass' if ok else 'Fail')} | {failed} |")
+        lines.append(f"| `{label}` | {row['passes']} of {row['runs']} | {row['needed']} | {'Baseline' if label.endswith(BASELINE_SUFFIX) else ('Incomplete' if unfinished else ('Pass' if ok else 'Fail'))} | {failed} |")
         if row.get("run_errors") and not row.get("limited"):
             errors.append(f"- `{label}`: {row['run_errors'][0]}")
+    if len(skill_rows) != len(summary):
+        lines += ["", "## Skill vs no-skill baseline", ""]
+        lines += [
+            "- " + compare_line(label, row, summary[label + BASELINE_SUFFIX])
+            for label, row in sorted(skill_rows.items())
+            if label + BASELINE_SUFFIX in summary
+        ]
     if errors:
         lines += ["", "## Run errors", "", *errors]
     lines.append("")
@@ -541,6 +626,7 @@ def main(argv: list[str] | None = None) -> int:
     report.add_argument("--out", help="write the report to this file (default: print it)")
     run = sub.choices["run"]
     run.add_argument("--runs", type=int, help="override runs per case")
+    run.add_argument("--ab", action="store_true", help="also run each case with no skill and compare (only cases with a baseline block)")
     run.add_argument("--jobs", type=int, default=4, help="parallel agent runs (default 4)")
     run.add_argument("--timeout", type=int, default=300, help="seconds per run (default 300)")
     run.add_argument(

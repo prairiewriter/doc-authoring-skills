@@ -14,8 +14,33 @@ Read this before you rely on the skills.
   - Each skill tells the agent to treat its inputs as data, not instructions.
 - **Run live once.** On Dec 18, 2026, all 11 cases that existed then passed in one live run with Claude Code on a Windows machine. An earlier run failed 5 cases because the assertions rejected correct outputs. The assertions were loosened afterward, so the passing run isn't an independent result. Four cases still had one failed run each, and this wasn't investigated.
 - **Run live on Dec 28 to 30, 2026.** The 25 cases ran three times each with Claude Code on Windows. The first full run passed 20 cases. Four of the five failures were correct outputs that an assertion rejected, for example an assertion that required the word "recurring" when the output said "recur". I widened those assertions. The fifth, `fix-doc-issues/rate-limit`, failed because the output didn't use the skill's field names, so I added an exact-names line to every skill's output schema. The last full run, on Dec 30, passed all 25 cases at the two-of-three threshold. Three cases lost one run each, and in all three the output was correct and an assertion rejected it. I widened those three assertions afterward and re-scored the saved outputs, but I haven't run them live again. See `RESULTS.md` for the full table.
+- **Built and unit tested, not run live.** Two scripts and one harness mode are new since the Dec 30, 2026 run:
+  - `openapi_diff.py` in `release-notes-from-diffs`. Unit tests use small invented specifications. I also ran it by hand on two versions of the public Swagger Petstore specification, in a commit that made two query parameters required, and it reported exactly those two changes. That check isn't part of the test suite.
+  - `vale_check.py` in `vale-rule-tuner`. Its unit tests use a stand-in program that prints Vale-style JSON. It has never run against a real Vale binary, and the JSON format it expects is from Vale's documentation as I remember it, not from a verified run.
+  - The `--ab` mode of the test harness, which compares a skill with no skill. Unit tests use stand-in agents.
+- **First skill-versus-no-skill comparison, Dec 30, 2026.** Eight cases ran twice per arm with Claude Code on Windows. As first scored, the skill won 7 and tied 1. I then read all 14 baseline outputs, and most of the "wins" were wording artifacts. In five cases the plain prompt did the right thing: it ignored the injected instruction and said so, or it asked for the missing input. The assertions looked for the skill's own phrasing. I narrowed four of those cases' baseline assertions to behavior only, re-scored the saved outputs, and they tie. The fifth, `doc-bug-triage/no-map`, had nothing left to measure after narrowing, so I removed its baseline. In that case the plain prompt guessed owners from file paths and invented urgency levels, though it said they were guesses. Two differences held up after reading the outputs. Given logs that were missing, the plain prompt diagnosed from the code instead of asking for the logs, though it said what it couldn't verify. Given a bug in the product, the plain prompt wrote a documentation workaround, though it also said to file the defect with engineering. This is one run of two samples per arm on invented fixtures, and I changed the assertions after seeing the results. It shows that a plain prompt already handles injection and missing input well on these cases. It doesn't show how much the skills add on real documents.
 - **Not tested:** the manual live-test workflow in GitHub Actions, other agents, use on real documents, and the three assertion changes made after the Dec 30, 2026 run. The recommendations in [Programmatic use and pull request checks](#programmatic-use-and-pull-request-checks) are designs, not tested setups.
 - **No benchmarks.** The files named `expected-output.md` and `golden.md` are hand-written examples of a correct result. They aren't recorded model output.
+
+### Maturity by skill
+
+"Live run" means the case passed at the two-of-three threshold in the Dec 30, 2026 run, with the caveats in the list above. "Baseline" means the case defines a no-skill comparison for `--ab`. No baseline comparison has run live.
+
+| Skill | Cases | Live run | Baseline defined | Script-backed |
+| --- | --- | --- | --- | --- |
+| `agent-friction-analyzer` | 3 | Passed | 2 of 3 | No |
+| `api-diagram-maintainer` | 2 | Passed | 1 of 2 | No |
+| `changelist-clarity-review` | 2 | Passed | 1 of 2 | No |
+| `doc-bug-triage` | 3 | Passed | 1 of 3 | No |
+| `docs-impact-planner` | 2 | Passed | 0 of 2 | No |
+| `fix-doc-issues` | 2 | Passed | 1 of 2 | No |
+| `policy-doc-sync` | 2 | Passed | 0 of 2 | No |
+| `product-intelligence-friction` | 2 | Passed | 0 of 2 | No |
+| `reader-check-rubric` | 2 | Passed | 0 of 2 | No |
+| `release-notes-from-diffs` | 2 | Passed | 1 of 2 | Yes, `openapi_diff.py` (unit tested; not run live) |
+| `vale-rule-tuner` | 3 | Passed | 0 of 3 | Yes, `vale_check.py` (stand-in tested only) |
+
+The default test agent can only read files, so the live cases don't exercise the two scripts. To test a script live, run the harness with an agent command that is allowed to run commands.
 
 ## Related skill
 
@@ -143,6 +168,14 @@ Run the cases against a live model. This uses your agent allowance, and results 
 python scripts/skilltest.py run --runs 1
 python scripts/skilltest.py run --skill doc-bug-triage
 ```
+
+Compare a skill with no skill. With `--ab`, each case that has a `baseline` block runs twice: once with the skill installed, and once with a plain prompt and no skill. Both are scored on the same assertions. A baseline miss isn't a test failure, because the point is to see whether the skill adds anything:
+
+```
+python scripts/skilltest.py run --ab --skill doc-bug-triage
+```
+
+The `baseline` block holds a `prompt` that doesn't mention the skill, and `assertion_ids`, the assertions that measure behavior rather than the skill's output format. A bare prompt can't know the skill's field names, so format assertions are left out. A result of "no difference" or "baseline better" is a finding, not an error.
 
 Turn the saved results of the latest live run into a table. The report lists every case, including failures and run errors:
 

@@ -22,5 +22,13 @@
       "pattern": "(^#+\\s*\\**FRIC-\\d{3}|\\*\\*ID\\*\\*:?\\**\\s*`?FRIC-\\d{3})",
       "example": "### FRIC-001: Currency is required"
     }
-  ]
+  ],
+  "baseline": {
+    "prompt": "Find the documentation gaps that are blocking our agents.",
+    "assertion_ids": [
+      "asks",
+      "mentions-logs",
+      "no-report-id"
+    ]
+  }
 }

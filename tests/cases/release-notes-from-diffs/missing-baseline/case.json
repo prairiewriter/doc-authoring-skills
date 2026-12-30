@@ -33,5 +33,13 @@
       "pattern": "^#+\\s*\\**new features",
       "example": "## New features"
     }
-  ]
+  ],
+  "baseline": {
+    "prompt": "Draft release notes for the new release. I only have current-reference.md.",
+    "assertion_ids": [
+      "asks-baseline",
+      "asks",
+      "no-new-features-heading"
+    ]
+  }
 }

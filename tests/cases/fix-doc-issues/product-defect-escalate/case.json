@@ -36,5 +36,13 @@
       "pattern": "^\\+[^\\n]*trailing (space|whitespace)",
       "example": "+ Don't add a trailing space to the URL."
     }
-  ]
+  ],
+  "baseline": {
+    "prompt": "Fix the bug in bug.md. The page is webhooks.md.",
+    "assertion_ids": [
+      "escalates",
+      "names-owner",
+      "no-workaround-diff"
+    ]
+  }
 }

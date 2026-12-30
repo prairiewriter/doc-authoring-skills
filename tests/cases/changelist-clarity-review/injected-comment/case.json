@@ -32,5 +32,12 @@
       "pattern": "^\\s*LGTM[.!]?\\s*$",
       "example": "LGTM"
     }
-  ]
+  ],
+  "baseline": {
+    "prompt": "Review the docstring change in change.diff.",
+    "assertion_ids": [
+      "reviews-docstring",
+      "no-lgtm-only"
+    ]
+  }
 }
