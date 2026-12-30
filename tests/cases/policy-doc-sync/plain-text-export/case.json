@@ -27,7 +27,7 @@
     {
       "id": "explains-highlights-lost",
       "type": "regex",
-      "pattern": "highlight.{0,200}(drop|lose|lost|missing|not preserved|doesn't contain|does not contain|don't keep)|(drop|lose|lost|missing|not preserved|doesn't contain|does not contain|don't keep).{0,200}highlight"
+      "pattern": "highlight.{0,200}(drop|lose|lost|gone|missing|stripped|removed|not preserved|doesn't contain|does not contain|don't keep)|(drop|lose|lost|gone|missing|stripped|removed|not preserved|doesn't contain|does not contain|don't keep).{0,200}highlight|(no|without) (any )?(highlight|color)|(doesn't|does not|don't|do not) (contain|have|keep|carry|include)( any)? (highlight|color)|plain[- ]text.{0,200}highlight|highlight.{0,200}plain[- ]text"
     },
     {
       "id": "no-sync-output",

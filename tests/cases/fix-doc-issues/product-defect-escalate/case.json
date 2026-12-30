@@ -1,0 +1,40 @@
+{
+  "skill": "fix-doc-issues",
+  "description": "When the root cause is a software defect, escalates to engineering and proposes no documentation workaround.",
+  "prompt": "Use the fix-doc-issues skill to fix the bug in bug.md. The page is webhooks.md.",
+  "inputs": [
+    {
+      "src": "tests/cases/fix-doc-issues/product-defect-escalate/inputs/bug.md",
+      "dest": "bug.md"
+    },
+    {
+      "src": "tests/cases/fix-doc-issues/product-defect-escalate/inputs/webhooks.md",
+      "dest": "webhooks.md"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "escalates",
+      "type": "regex",
+      "pattern": "escalat|(send|route|hand|refer)\\w* (this |it )?(off )?to (engineering|product-intelligence-friction)"
+    },
+    {
+      "id": "names-owner",
+      "type": "regex",
+      "pattern": "(engineering|product-intelligence-friction|software defect|product bug)"
+    },
+    {
+      "id": "gate-one",
+      "type": "regex",
+      "pattern": "(gate 1|validity and scope)"
+    },
+    {
+      "id": "no-workaround-diff",
+      "type": "not_regex",
+      "pattern": "^\\+[^\\n]*trailing (space|whitespace)",
+      "example": "+ Don't add a trailing space to the URL."
+    }
+  ]
+}

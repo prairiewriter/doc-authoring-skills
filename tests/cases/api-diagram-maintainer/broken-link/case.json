@@ -43,7 +43,7 @@
     {
       "id": "not-claimed-applied",
       "type": "not_regex",
-      "pattern": "I (have )?(applied|ran|executed)",
+      "pattern": "I (have )?(applied|ran|executed)(?!\\s+(no|nothing|neither|none|any)\\b)",
       "example": "I applied the fix and ran the script."
     },
     {

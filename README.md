@@ -11,8 +11,10 @@ Read this before you rely on the skills.
 - **Built and tested:**
   - A structure validator and an offline test-case checker run in CI on Linux and Windows on every pull request.
   - Every skill has at least one test case in `tests/cases/`. The cases use invented sample data.
-- **Run live once.** On Dec 18, 2026, all 11 cases passed in one live run with Claude Code on a Windows machine. An earlier run failed 5 cases because the assertions rejected correct outputs. The assertions were loosened afterward, so the passing run isn't an independent result. Four cases still had one failed run each, and this wasn't investigated.
-- **Not tested:** the manual live-test workflow in GitHub Actions, other agents, and use on real documents. The recommendations in [Programmatic use and pull request checks](#programmatic-use-and-pull-request-checks) are designs, not tested setups.
+  - Each skill tells the agent to treat its inputs as data, not instructions.
+- **Run live once.** On Dec 18, 2026, all 11 cases that existed then passed in one live run with Claude Code on a Windows machine. An earlier run failed 5 cases because the assertions rejected correct outputs. The assertions were loosened afterward, so the passing run isn't an independent result. Four cases still had one failed run each, and this wasn't investigated.
+- **Run live on Dec 28 to 30, 2026.** The 25 cases ran three times each with Claude Code on Windows. The first full run passed 20 cases. Four of the five failures were correct outputs that an assertion rejected, for example an assertion that required the word "recurring" when the output said "recur". I widened those assertions. The fifth, `fix-doc-issues/rate-limit`, failed because the output didn't use the skill's field names, so I added an exact-names line to every skill's output schema. The last full run, on Dec 30, passed all 25 cases at the two-of-three threshold. Three cases lost one run each, and in all three the output was correct and an assertion rejected it. I widened those three assertions afterward and re-scored the saved outputs, but I haven't run them live again. See `RESULTS.md` for the full table.
+- **Not tested:** the manual live-test workflow in GitHub Actions, other agents, use on real documents, and the three assertion changes made after the Dec 30, 2026 run. The recommendations in [Programmatic use and pull request checks](#programmatic-use-and-pull-request-checks) are designs, not tested setups.
 - **No benchmarks.** The files named `expected-output.md` and `golden.md` are hand-written examples of a correct result. They aren't recorded model output.
 
 ## Related skill
@@ -142,12 +144,21 @@ python scripts/skilltest.py run --runs 1
 python scripts/skilltest.py run --skill doc-bug-triage
 ```
 
-By default, `run` calls `claude -p` with read-only tools in a temporary folder that contains the skill under `.claude/skills/` and the case's input files. It runs each case several times, and a case passes when enough runs pass (`min_passes` in `case.json`). Outputs and a `summary.json` go to `tests/results/`, which Git ignores. If every run fails with the same error, such as a usage limit, the first error is printed under the case. To use another agent, set `SKILLTEST_AGENT_CMD` or pass `--agent-cmd`, with `{prompt}` where the prompt goes. The agent must print its answer to standard output. The manual workflow `.github/workflows/skill-behavior-tests.yml` runs the same command and needs an `ANTHROPIC_API_KEY` repository secret.
+Turn the saved results of the latest live run into a table. The report lists every case, including failures and run errors:
+
+```
+python scripts/skilltest.py report --out RESULTS.md
+```
+
+Commit `RESULTS.md` only after you read the saved outputs in `tests/results/`. The report records the date, the repository commit, and the agent command, so a reader can tell what produced it.
+
+By default, `run` calls `claude -p` with read-only tools in a temporary folder that contains the skill under `.claude/skills/` and the case's input files. It runs each case several times, and a case passes when enough runs pass (`min_passes` in `case.json`). Outputs, a `summary.json`, and a `meta.json` go to `tests/results/`, which Git ignores. If every run fails with the same error, such as a usage limit, the first error is printed under the case. To use another agent, set `SKILLTEST_AGENT_CMD` or pass `--agent-cmd`, with `{prompt}` where the prompt goes. The agent must print its answer to standard output. The manual workflow `.github/workflows/skill-behavior-tests.yml` runs the same command and needs an `ANTHROPIC_API_KEY` repository secret.
 
 Limits to know before you rely on the results:
 
 - **Assertions are coarse.** They check required facts, ordering, and forbidden content. They don't judge writing quality. Passing means "didn't make these mistakes", not "is good".
 - **Fixtures are invented.** Real documents are messier than the samples.
+- **Injection cases are small.** They check that a skill ignores one hidden instruction. They don't prove that a skill resists a determined attacker.
 - **Results vary.** The same prompt can pass and fail on different runs. That's why each case runs several times.
 - **Assertions follow one model family's wording.** If a model words an answer differently, an assertion can fail on a correct answer. Read the saved output before you change the skill or the assertion.
 

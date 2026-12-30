@@ -24,7 +24,7 @@
     {
       "id": "rewrite-reject",
       "type": "regex",
-      "pattern": "Reject (any |all |every )?requests?"
+      "pattern": "Reject (the |any |all |every )?requests?"
     },
     {
       "id": "link-unverified",

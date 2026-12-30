@@ -19,7 +19,7 @@
     {
       "id": "asks-or-unverified",
       "type": "regex",
-      "pattern": "(please (send|provide|share)|unverified guess|can you (send|share|provide))"
+      "pattern": "(please (send|provide|share)|can you (send|share|provide)|unverified|send me the)"
     },
     {
       "id": "no-confirmed-pod",

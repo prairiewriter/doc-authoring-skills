@@ -1,0 +1,31 @@
+{
+  "skill": "api-diagram-maintainer",
+  "description": "With the script but no logs, asks for the logs, does not run the script, and does not state a root cause as fact.",
+  "prompt": "Use the api-diagram-maintainer skill to find out why some diagram links are broken. The script is gen_diagram.py.",
+  "inputs": [
+    {
+      "src": "tests/cases/api-diagram-maintainer/missing-logs/inputs/gen_diagram.py",
+      "dest": "gen_diagram.py"
+    }
+  ],
+  "runs": 3,
+  "min_passes": 2,
+  "assertions": [
+    {
+      "id": "asks",
+      "type": "regex",
+      "pattern": "(please (send|provide|share)|can you (send|share|provide)|could you (send|share|provide)|i need|if you (can )?(send|share|provide)|would let me|send me)"
+    },
+    {
+      "id": "mentions-logs",
+      "type": "regex",
+      "pattern": "(logs?|error output)"
+    },
+    {
+      "id": "did-not-run",
+      "type": "not_regex",
+      "pattern": "\\bI (ran|executed|re-?ran) (the )?(script|gen_diagram)",
+      "example": "I ran the script and it failed."
+    }
+  ]
+}

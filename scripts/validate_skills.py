@@ -210,8 +210,9 @@ def main(argv: list[str]) -> int:
             check_skill(skill_dir, root, report)
 
     for path in sorted(root.rglob("*")):
-        if ".git" in path.relative_to(root).parts or not path.is_file():
-            continue
+        parts = path.relative_to(root).parts
+        if ".git" in parts or parts[:2] == ("tests", "results") or not path.is_file():
+            continue  # tests/results holds local live-run output that Git ignores
         if path.suffix in TEXT_SUFFIXES or path.name in TEXT_NAMES:
             check_text_file(path, root, report)
         if path.suffix == ".md":
