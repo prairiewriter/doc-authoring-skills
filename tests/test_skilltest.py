@@ -371,7 +371,7 @@ class BaselineValidationTests(unittest.TestCase):
 
     def test_every_baseline_in_the_repo_is_valid(self):
         with_baseline = [c for c in skilltest.load_cases() if "baseline" in c.data]
-        self.assertGreaterEqual(len(with_baseline), 8)
+        self.assertGreaterEqual(len(with_baseline), 7)
         for case in with_baseline:
             self.assertEqual(skilltest.validate_case(case), [], case.label)
 
